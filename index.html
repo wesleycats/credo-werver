@@ -1,0 +1,51 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Credo App</title><meta name="theme-color" content="#961B1D"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body style="font:17px/1.4 sans-serif;margin:0;padding:20px;max-width:420px">
+<h2 style="color:#961B1D">Credo App · proef</h2>
+<button id="inst" hidden style="font-size:17px;padding:12px;width:100%;margin-bottom:10px">Installeren als app</button>
+<div id="uit">Bezig…</div>
+<p id="info" style="color:#666;font-size:13px"></p>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycby2IxA6yveQF1QCZrs2wSXe1Zzo5H28nTpWeSkaHeGnTi1ncmdHR1s5MQBh2ZxXXzXV/exec';   // eindigt op /exec
+var K = 'credoProef2', bewaren = 'ja';
+function lees() { try { return localStorage.getItem(K) || ''; } catch (e) { bewaren = 'NEE (' + e.name + ')'; return ''; } }
+function zet(v) { try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) { bewaren = 'NEE (' + e.name + ')'; } }
+var uit = document.getElementById('uit'), info = document.getElementById('info'), mail = '';
+var VELD = 'style="font-size:17px;padding:12px;width:100%;box-sizing:border-box;margin:6px 0"';
+function vraag(v, ok) {
+  // text/plain voorkomt een voorcontrole; credentials 'omit' stuurt geen Google-account mee
+  fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(v) })
+    .then(function (r) { return r.json(); }).then(ok)
+    .catch(function (e) { melding('Fout: ' + e.message); });
+}
+function melding(t) { var m = document.getElementById('m'); if (m) m.textContent = t; else uit.textContent = t; }
+function vraagMail() {
+  uit.innerHTML = '<input id="e" type="email" placeholder="Je e-mailadres" ' + VELD + '><button id="b" ' + VELD + '>Stuur code</button><p id="m"></p>';
+  document.getElementById('b').onclick = function () {
+    mail = document.getElementById('e').value; melding('Versturen…');
+    vraag({ actie: 'stuurCode', email: mail }, function (r) { r.ok ? vraagCode() : melding(r.fout); });
+  };
+}
+function vraagCode() {
+  uit.innerHTML = '<p>Kijk in je mail (ook spam).</p><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 cijfers" ' + VELD + '><button id="b" ' + VELD + '>Inloggen</button><p id="m"></p>';
+  document.getElementById('b').onclick = function () {
+    vraag({ actie: 'controleer', email: mail, code: document.getElementById('c').value }, function (r) { if (!r.ok) return melding(r.fout); zet(r.sleutel); start(); });
+  };
+}
+function start() {
+  var s = lees();
+  info.textContent = 'Bewaren op dit toestel: ' + bewaren;
+  if (!s) return vraagMail();
+  vraag({ actie: 'wieBen', sleutel: s }, function (r) {
+    info.textContent = 'Bewaren op dit toestel: ' + bewaren;
+    if (!r.ok) return vraagMail();
+    uit.innerHTML = '<p><b>Ingelogd als <span id="wie"></span></b><br>Eerste keer: <span id="op"></span></p><button id="b" ' + VELD + '>Uitloggen</button>';
+    document.getElementById('wie').textContent = r.email; document.getElementById('op').textContent = r.op;
+    document.getElementById('b').onclick = function () { vraag({ actie: 'uitloggen', sleutel: s }, function () { zet(''); start(); }); };
+  });
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); var k = document.getElementById('inst'); k.hidden = false;
+  k.onclick = function () { e.prompt(); k.hidden = true; };
+});
+start();
+</script></body></html>
