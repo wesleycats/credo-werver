@@ -93,7 +93,7 @@ button[disabled]{opacity:.55;cursor:default}
           if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
           opslaan('credo-testrol', rol); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
           b.textContent = 'App openen…';
-          return verwerk(r.r, oud, r.sleutel);
+          return r.r ? verwerk(r.r, oud, r.sleutel) : openen();   /* oudere server zonder start: zoals eerst */
         });
       }).catch(function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Staat de testkopie al op de nieuwe versie (toegang iedereen)?'; });
     }
