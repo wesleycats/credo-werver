@@ -42,7 +42,7 @@ button[disabled]{opacity:.55;cursor:default}
   var kanaal = KANALEN[lees('credo-kanaal')] ? lees('credo-kanaal') : 'breda', K = KANALEN[kanaal];
   var SK = 'credo-sleutel-' + kanaal;
   var installEvt = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; var b = document.getElementById('inst'); if (b) b.hidden = false; });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; window.__bip = e; /* C2c: de app (Instellingen, Installeer de app) pakt hem hier uit */ var b = document.getElementById('inst'); if (b) b.hidden = false; });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* geen installatie */ });
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
