@@ -1,51 +1,165 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Credo App</title><meta name="theme-color" content="#961B1D"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body style="font:17px/1.4 sans-serif;margin:0;padding:20px;max-width:420px">
-<h2 style="color:#961B1D">Credo App · proef</h2>
-<button id="inst" hidden style="font-size:17px;padding:12px;width:100%;margin-bottom:10px">Installeren als app</button>
-<div id="uit">Bezig…</div>
-<p id="info" style="color:#666;font-size:13px"></p>
+<!doctype html>
+<!-- © Wesley Cats. De Credo-app blijft zijn eigendom: gebruik alleen na zijn akkoord; kopiëren, doorgeven of aanpassen mag niet zonder toestemming. -->
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Credo App</title><meta name="theme-color" content="#961B1D"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Credo App">
+<style>
+:root{--rood:#961B1D;--tekst:#241D1E;--muted:#6b6264;--lijn:#e6dedb;--bg:#faf7f5;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tekst);min-height:100dvh;display:flex;justify-content:center;
+  padding:max(24px,env(safe-area-inset-top,0px)) 20px max(24px,env(safe-area-inset-bottom,0px))}
+main{width:100%;max-width:400px;display:grid;gap:14px;align-content:start;margin-top:6vh}
+.merk{display:flex;align-items:center;gap:12px}.merk img{width:52px;height:52px;border-radius:12px}
+h1{font-size:1.6rem;margin:0}p{margin:0}.muted{color:var(--muted);font-size:.9rem}
+input{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:#fff;color:inherit}
+input:focus{outline:2px solid var(--rood);outline-offset:1px}
+button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;background:var(--rood);color:#fff;width:100%;cursor:pointer}
+button.tweede{background:#fff;color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
+button[disabled]{opacity:.55;cursor:default}
+.fout{color:#a3261b;font-weight:600;font-size:.95rem;min-height:1.2em}
+.code{letter-spacing:8px;text-align:center;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.laden{display:grid;place-items:center;gap:14px;margin-top:30vh;color:var(--muted)}
+.draai{width:28px;height:28px;border-radius:50%;border:3px solid var(--lijn);border-top-color:var(--rood);animation:d .8s linear infinite}
+@keyframes d{to{transform:rotate(360deg)}}
+.test{background:#F2B705;color:#241D1E;border-radius:8px;padding:4px 10px;font-size:.8rem;font-weight:700;justify-self:start}
+</style></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
-var API = 'https://script.google.com/macros/s/AKfycby2IxA6yveQF1QCZrs2wSXe1Zzo5H28nTpWeSkaHeGnTi1ncmdHR1s5MQBh2ZxXXzXV/exec';   // eindigt op /exec
-var K = 'credoProef2', bewaren = 'ja';
-function lees() { try { return localStorage.getItem(K) || ''; } catch (e) { bewaren = 'NEE (' + e.name + ')'; return ''; } }
-function zet(v) { try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) { bewaren = 'NEE (' + e.name + ')'; } }
-var uit = document.getElementById('uit'), info = document.getElementById('info'), mail = '';
-var VELD = 'style="font-size:17px;padding:12px;width:100%;box-sizing:border-box;margin:6px 0"';
-function vraag(v, ok) {
-  // text/plain voorkomt een voorcontrole; credentials 'omit' stuurt geen Google-account mee
-  fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(v) })
-    .then(function (r) { return r.json(); }).then(ok)
-    .catch(function (e) { melding('Fout: ' + e.message); });
-}
-function melding(t) { var m = document.getElementById('m'); if (m) m.textContent = t; else uit.textContent = t; }
-function vraagMail() {
-  uit.innerHTML = '<input id="e" type="email" placeholder="Je e-mailadres" ' + VELD + '><button id="b" ' + VELD + '>Stuur code</button><p id="m"></p>';
-  document.getElementById('b').onclick = function () {
-    mail = document.getElementById('e').value; melding('Versturen…');
-    vraag({ actie: 'stuurCode', email: mail }, function (r) { r.ok ? vraagCode() : melding(r.fout); });
+/* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
+   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda (daarna onthouden).
+   Opslag op dit toestel: de sleutel (localStorage) en de laatste stand + app-code (IndexedDB), zodat de app meteen iets toont. */
+(function () {
+  'use strict';
+  var KANALEN = {
+    test: { naam: 'Testkopie', url: 'https://script.google.com/macros/s/AKfycbw2h9khXGLC5hAl_DKPwqFVRC4wM1hOQEOzfDk4-PO3q2bsSUeL6PUodGJ7dwEyqreU/exec' },
+    breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' }
   };
-}
-function vraagCode() {
-  uit.innerHTML = '<p>Kijk in je mail (ook spam).</p><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 cijfers" ' + VELD + '><button id="b" ' + VELD + '>Inloggen</button><p id="m"></p>';
-  document.getElementById('b').onclick = function () {
-    vraag({ actie: 'controleer', email: mail, code: document.getElementById('c').value }, function (r) { if (!r.ok) return melding(r.fout); zet(r.sleutel); start(); });
-  };
-}
-function start() {
-  var s = lees();
-  info.textContent = 'Bewaren op dit toestel: ' + bewaren;
-  if (!s) return vraagMail();
-  vraag({ actie: 'wieBen', sleutel: s }, function (r) {
-    info.textContent = 'Bewaren op dit toestel: ' + bewaren;
-    if (!r.ok) return vraagMail();
-    uit.innerHTML = '<p><b>Ingelogd als <span id="wie"></span></b><br>Eerste keer: <span id="op"></span></p><button id="b" ' + VELD + '>Uitloggen</button>';
-    document.getElementById('wie').textContent = r.email; document.getElementById('op').textContent = r.op;
-    document.getElementById('b').onclick = function () { vraag({ actie: 'uitloggen', sleutel: s }, function () { zet(''); start(); }); };
-  });
-}
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-window.addEventListener('beforeinstallprompt', function (e) {
-  e.preventDefault(); var k = document.getElementById('inst'); k.hidden = false;
-  k.onclick = function () { e.prompt(); k.hidden = true; };
-});
-start();
+  var m = document.getElementById('m');
+  function opslaan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* privémodus */ } }
+  function lees(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  var q = new URLSearchParams(location.search).get('v');
+  if (q && KANALEN[q]) { opslaan('credo-kanaal', q); history.replaceState(null, '', location.pathname); }
+  var kanaal = KANALEN[lees('credo-kanaal')] ? lees('credo-kanaal') : 'breda', K = KANALEN[kanaal];
+  var SK = 'credo-sleutel-' + kanaal;
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; var b = document.getElementById('inst'); if (b) b.hidden = false; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* geen installatie */ });
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function vraag(o) {
+    return fetch(K.url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
+      .then(function (r) { if (!r.ok) throw new Error('Server gaf ' + r.status); return r.json(); });
+  }
+
+  /* ---------- opslag van de laatste stand (IndexedDB) ---------- */
+  function db() {
+    return new Promise(function (ok, nee) {
+      if (!window.indexedDB) return nee(new Error('geen IndexedDB'));
+      var r = indexedDB.open('credo-app', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('stand'); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { nee(r.error); };
+    });
+  }
+  function standLees() { return db().then(function (d) { return new Promise(function (ok) { var t = d.transaction('stand').objectStore('stand').get(kanaal); t.onsuccess = function () { ok(t.result || null); }; t.onerror = function () { ok(null); }; }); }).catch(function () { return null; }); }
+  function standZet(x) { return db().then(function (d) { d.transaction('stand', 'readwrite').objectStore('stand').put(x, kanaal); }).catch(function () { /* dan zonder */ }); }
+  function standWeg() { return db().then(function (d) { d.transaction('stand', 'readwrite').objectStore('stand').delete(kanaal); }).catch(function () { /* */ }); }
+
+  /* ---------- inloggen ---------- */
+  var mail = lees('credo-mail');
+  function kop(sub) {
+    return '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">' + esc(sub) + '</p></div></div>' +
+      (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
+  }
+  function vraagMail(melding) {
+    m.innerHTML = kop(K.naam) + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
+      '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
+      '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
+      '<button id="inst" class="tweede" hidden>Installeren als app</button>' +
+      '<p class="muted">iPhone: Deel → Zet op beginscherm, dan blijf je ingelogd.</p>';
+    var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f');
+    if (installEvt) document.getElementById('inst').hidden = false;
+    document.getElementById('inst').onclick = function () { if (installEvt) { installEvt.prompt(); installEvt = null; this.hidden = true; } };
+    function stuur() {
+      mail = e.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { f.textContent = 'Vul een geldig e-mailadres in.'; return; }
+      opslaan('credo-mail', mail); b.disabled = true; b.textContent = 'Versturen…'; f.textContent = '';
+      vraag({ actie: 'code', email: mail }).then(function (r) { if (r.ok) vraagCode(r.tekst); else { b.disabled = false; b.textContent = 'Stuur code'; f.textContent = r.fout; } },
+        function () { b.disabled = false; b.textContent = 'Stuur code'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
+    }
+    b.onclick = stuur; e.onkeydown = function (x) { if (x.key === 'Enter') stuur(); };
+    if (!mail) e.focus();
+  }
+  function vraagCode(tekst) {
+    m.innerHTML = kop(mail) + '<p>' + esc(tekst || 'Kijk in je mail.') + '</p>' +
+      '<input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">' +
+      '<button id="b">Inloggen</button><p class="fout" id="f"></p><button id="t" class="tweede">Ander adres of nieuwe code</button>';
+    var c = document.getElementById('c'), b = document.getElementById('b'), f = document.getElementById('f');
+    function doe() {
+      var code = c.value.replace(/\D/g, '');
+      if (code.length !== 6) { f.textContent = 'De code heeft 6 cijfers.'; return; }
+      b.disabled = true; b.textContent = 'Controleren…'; f.textContent = '';
+      vraag({ actie: 'inloggen', email: mail, code: code }).then(function (r) {
+        if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
+        opslaan(SK, r.sleutel); openen(null);
+      }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
+    }
+    b.onclick = doe; c.oninput = function () { if (c.value.replace(/\D/g, '').length === 6) doe(); };
+    document.getElementById('t').onclick = function () { vraagMail(); };
+    c.focus();
+  }
+
+  /* ---------- de app tonen ---------- */
+  function veilig(o) { return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
+  function uitpakken(r) {
+    if (r.D || !r.Dz) return Promise.resolve(r);
+    var bin = atob(r.Dz), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function (t) { r.D = JSON.parse(t); return r; });
+  }
+  /* Zelfde opbouw als tests/poort_pagina.js in credo-breda-app: de stukken met D, S en meta ertussen, en window.__POORT vooraan. */
+  function pagina(code, st, sleutel) {
+    var w = { dataJson: veilig(st.D), sJson: veilig(st.S), metaJson: veilig(st.meta) };
+    var h = code.pagina.stukken[0];
+    code.pagina.vars.forEach(function (n, i) { h += w[n] + code.pagina.stukken[i + 1]; });
+    var poort = '<script>window.__POORT={url:' + JSON.stringify(K.url) + ',sleutel:' + JSON.stringify(sleutel) + ',kanaal:' + JSON.stringify(kanaal) + ',' +
+      'uitgelogd:function(m){try{localStorage.removeItem(' + JSON.stringify(SK) + ');sessionStorage.setItem("credo-melding",m||"")}catch(e){}location.reload()},' +
+      'vernieuw:function(){try{sessionStorage.setItem("credo-vers","1")}catch(e){}location.reload()}};<\/script>' +
+      '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#961B1D"><link rel="apple-touch-icon" href="apple-touch-icon.png">';
+    return h.replace(/<head>/i, '<head>' + poort);
+  }
+  function toon(code, st, sleutel) {
+    var h = pagina(code, st, sleutel);
+    document.open(); document.write(h); document.close();
+  }
+  var getoond = false;
+  function openen(vers) {
+    var sleutel = lees(SK);
+    if (!sleutel) { var mel = ''; try { mel = sessionStorage.getItem('credo-melding') || ''; sessionStorage.removeItem('credo-melding'); } catch (e) { /* */ } return vraagMail(mel); }
+    var plat = typeof DecompressionStream === 'undefined';
+    var verplicht = false;
+    try { verplicht = sessionStorage.getItem('credo-vers') === '1'; sessionStorage.removeItem('credo-vers'); } catch (e) { /* */ }
+    standLees().then(function (oud) {
+      /* 1. meteen de laatste stand (als die er is en er geen nieuwe versie gevraagd is) */
+      if (oud && oud.code && oud.st && oud.sleutel === sleutel && !verplicht) { getoond = true; toon(oud.code, oud.st, sleutel); }
+      /* 2. de nieuwe stand van de server; met de code alleen als die anders is */
+      return vraag({ actie: 'start', sleutel: sleutel, code: oud && oud.code && oud.sleutel === sleutel ? oud.code.id : '', plat: plat ? 1 : 0 }).then(function (r) {
+        if (!r.ok) {
+          if (r.sleutel) { opslaan(SK, ''); standWeg(); if (getoond) location.reload(); else vraagMail(r.fout); return; }
+          throw new Error(r.fout || 'Openen lukte niet');
+        }
+        var x = r.r, code = x.pagina ? { id: x.code, pagina: x.pagina } : (oud && oud.code);
+        if (!code) throw new Error('Geen app-code ontvangen');
+        return uitpakken(x).then(function (y) {
+          var st = { D: y.D, S: y.S, meta: y.meta };
+          return standZet({ code: code, st: st, sleutel: sleutel, op: Date.now() }).then(function () { if (!getoond) { getoond = true; toon(code, st, sleutel); } });
+        });
+      });
+    }).catch(function (e) {
+      if (getoond) return;   /* de app draait al met de laatste stand; hij ververst zelf */
+      m.innerHTML = kop(K.naam) + '<p class="fout">' + esc(e && e.message || 'Geen verbinding') + '</p><button id="b">Opnieuw proberen</button>';
+      document.getElementById('b').onclick = function () { m.innerHTML = '<div class="laden"><div class="draai"></div><span>Credo App openen…</span></div>'; openen(); };
+    });
+  }
+  openen();
+})();
 </script></body></html>
