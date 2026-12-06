@@ -161,7 +161,7 @@ button[disabled]{opacity:.55;cursor:default}
     code.pagina.vars.forEach(function (n, i) { h += w[n] + code.pagina.stukken[i + 1]; });
     var poort = '<script>window.__POORT={url:' + JSON.stringify(K.url) + ',sleutel:' + JSON.stringify(sleutel) + ',kanaal:' + JSON.stringify(kanaal) + ',' +
       'uitgelogd:function(m){try{localStorage.removeItem(' + JSON.stringify(SK) + ');sessionStorage.setItem("credo-melding",m||"")}catch(e){}' +
-      'var r=null;try{r=indexedDB.deleteDatabase("credo-app")}catch(e){}if(r){r.onsuccess=r.onerror=r.onblocked=function(){location.reload()}}else location.reload()},' +
+      'location.reload()},' +   /* L92.1: meteen herladen; de opgeslagen stand ruimt het inlogscherm op (standWeg) */
       'vernieuw:function(){try{sessionStorage.setItem("credo-vers","1")}catch(e){}location.reload()}};<\/script>' +
       (kanaal === 'test' ? '<script>(function(){var n=0,t=setInterval(function(){var b=document.querySelector(".testbalk");if(!b&&++n<100)return;clearInterval(t);if(!b)return;' +
         'var x=(window.__META&&__META.poort&&__META.poort.test)||{};var s=document.createElement("span");s.textContent=" · als "+(x.rol||"?")+(x.naam?" ("+x.naam+")":"")+" · ";' +
@@ -186,7 +186,7 @@ button[disabled]{opacity:.55;cursor:default}
   }
   function openen(vers) {
     var sleutel = lees(SK);
-    if (!sleutel) { var mel = ''; try { mel = sessionStorage.getItem('credo-melding') || ''; sessionStorage.removeItem('credo-melding'); } catch (e) { /* */ } return vraagMail(mel); }
+    if (!sleutel) { standWeg(); var mel = ''; try { mel = sessionStorage.getItem('credo-melding') || ''; sessionStorage.removeItem('credo-melding'); } catch (e) { /* */ } return vraagMail(mel); }
     var plat = typeof DecompressionStream === 'undefined';
     var verplicht = false;
     try { verplicht = sessionStorage.getItem('credo-vers') === '1'; sessionStorage.removeItem('credo-vers'); } catch (e) { /* */ }
