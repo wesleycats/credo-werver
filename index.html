@@ -78,7 +78,7 @@ button[disabled]{opacity:.55;cursor:default}
       rollen.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === laatste ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
       '<button id="b">Inloggen</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<p class="muted">De pincode staat in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
+      '<p class="muted">De pincode (minstens 6 tekens) zet je in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
     var b = document.getElementById('b'), f = document.getElementById('f');
     function doe() {
       var rol = document.getElementById('r').value, pin = document.getElementById('p').value.trim();
