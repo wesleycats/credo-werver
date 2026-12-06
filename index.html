@@ -181,8 +181,22 @@ button[disabled]{opacity:.55;cursor:default}
     if (!code) return Promise.reject(new Error('Geen app-code ontvangen'));
     return uitpakken(x).then(function (y) {
       var st = { D: y.D, S: y.S, meta: y.meta };
-      return standZet({ code: code, st: st, sleutel: sleutel, op: Date.now() }).then(function () { if (!getoond) { getoond = true; toon(code, st, sleutel); } });
+      var nieuweCode = !!(x.pagina && oud && oud.code && oud.code.id !== x.code);
+      return standZet({ code: code, st: st, sleutel: sleutel, op: Date.now() }).then(function () {
+        if (!getoond) { getoond = true; toon(code, st, sleutel); }
+        else if (nieuweCode) nieuweVersieMelden();   /* oude code staat al op het scherm: nu kiezen, niet pas bij de volgende start */
+      });
     });
+  }
+  /* De oude app-code werd meteen getoond; de server heeft een nieuwere. Die staat nu opgeslagen: één tik laadt hem. */
+  function nieuweVersieMelden() {
+    if (!document.body || document.getElementById('credo-nieuwe-versie')) return;
+    var d = document.createElement('div'); d.id = 'credo-nieuwe-versie';
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;justify-content:center;padding:10px 12px max(10px,env(safe-area-inset-bottom,0px));background:#961B1D;color:#fff;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Nieuwe versie beschikbaar · tik om te vernieuwen';
+    b.style.cssText = 'font:inherit;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:6px 8px';
+    b.onclick = function () { if (window.__POORT && window.__POORT.vernieuw) window.__POORT.vernieuw(); else location.reload(); };
+    d.appendChild(b); document.body.appendChild(d);
   }
   function openen(vers) {
     var sleutel = lees(SK);
