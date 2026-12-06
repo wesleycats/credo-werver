@@ -122,7 +122,8 @@ button[disabled]{opacity:.55;cursor:default}
     var h = code.pagina.stukken[0];
     code.pagina.vars.forEach(function (n, i) { h += w[n] + code.pagina.stukken[i + 1]; });
     var poort = '<script>window.__POORT={url:' + JSON.stringify(K.url) + ',sleutel:' + JSON.stringify(sleutel) + ',kanaal:' + JSON.stringify(kanaal) + ',' +
-      'uitgelogd:function(m){try{localStorage.removeItem(' + JSON.stringify(SK) + ');sessionStorage.setItem("credo-melding",m||"")}catch(e){}location.reload()},' +
+      'uitgelogd:function(m){try{localStorage.removeItem(' + JSON.stringify(SK) + ');sessionStorage.setItem("credo-melding",m||"")}catch(e){}' +
+      'var r=null;try{r=indexedDB.deleteDatabase("credo-app")}catch(e){}if(r){r.onsuccess=r.onerror=r.onblocked=function(){location.reload()}}else location.reload()},' +
       'vernieuw:function(){try{sessionStorage.setItem("credo-vers","1")}catch(e){}location.reload()}};<\/script>' +
       '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#961B1D"><link rel="apple-touch-icon" href="apple-touch-icon.png">';
     return h.replace(/<head>/i, '<head>' + poort);
@@ -144,7 +145,7 @@ button[disabled]{opacity:.55;cursor:default}
       /* 2. de nieuwe stand van de server; met de code alleen als die anders is */
       return vraag({ actie: 'start', sleutel: sleutel, code: oud && oud.code && oud.sleutel === sleutel ? oud.code.id : '', plat: plat ? 1 : 0 }).then(function (r) {
         if (!r.ok) {
-          if (r.sleutel) { opslaan(SK, ''); standWeg(); if (getoond) location.reload(); else vraagMail(r.fout); return; }
+          if (r.sleutel) { opslaan(SK, ''); return standWeg().then(function () { if (getoond) location.reload(); else vraagMail(r.fout); }); }
           throw new Error(r.fout || 'Openen lukte niet');
         }
         var x = r.r, code = x.pagina ? { id: x.code, pagina: x.pagina } : (oud && oud.code);
