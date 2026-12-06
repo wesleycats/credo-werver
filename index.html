@@ -70,7 +70,28 @@ button[disabled]{opacity:.55;cursor:default}
     return '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">' + esc(sub) + '</p></div></div>' +
       (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
   }
+  /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
+  function vraagRol(melding) {
+    var rollen = [['beheerder', 'Beheerder (Wes)'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
+    m.innerHTML = kop(K.naam) + '<p>Testkopie: kies als wie je de app wilt zien.</p>' +
+      '<select id="r" style="font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;background:#fff;color:inherit">' +
+      rollen.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === laatste ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+      '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
+      '<button id="b">Inloggen</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
+      '<p class="muted">De pincode staat in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
+    var b = document.getElementById('b'), f = document.getElementById('f');
+    function doe() {
+      var rol = document.getElementById('r').value, pin = document.getElementById('p').value.trim();
+      b.disabled = true; b.textContent = 'Inloggen…'; f.textContent = '';
+      vraag({ actie: 'testInloggen', rol: rol, pin: pin }).then(function (r) {
+        if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
+        opslaan('credo-testrol', rol); opslaan('credo-testpin', pin); opslaan(SK, r.sleutel); standWeg().then(function () { openen(); });
+      }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Staat de testkopie al op de nieuwe versie (toegang iedereen)?'; });
+    }
+    b.onclick = doe; document.getElementById('p').onkeydown = function (x) { if (x.key === 'Enter') doe(); };
+  }
   function vraagMail(melding) {
+    if (kanaal === 'test') return vraagRol(melding);
     m.innerHTML = kop(K.naam) + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
@@ -125,6 +146,10 @@ button[disabled]{opacity:.55;cursor:default}
       'uitgelogd:function(m){try{localStorage.removeItem(' + JSON.stringify(SK) + ');sessionStorage.setItem("credo-melding",m||"")}catch(e){}' +
       'var r=null;try{r=indexedDB.deleteDatabase("credo-app")}catch(e){}if(r){r.onsuccess=r.onerror=r.onblocked=function(){location.reload()}}else location.reload()},' +
       'vernieuw:function(){try{sessionStorage.setItem("credo-vers","1")}catch(e){}location.reload()}};<\/script>' +
+      (kanaal === 'test' ? '<script>(function(){var n=0,t=setInterval(function(){var b=document.querySelector(".testbalk");if(!b&&++n<100)return;clearInterval(t);if(!b)return;' +
+        'var x=(window.__META&&__META.poort&&__META.poort.test)||{};var s=document.createElement("span");s.textContent=" · als "+(x.rol||"?")+(x.naam?" ("+x.naam+")":"")+" · ";' +
+        'var k=document.createElement("button");k.type="button";k.textContent="Wissel rol";k.style.cssText="font:inherit;font-weight:700;background:none;border:0;padding:0;text-decoration:underline;color:inherit;cursor:pointer";' +
+        'k.onclick=function(){window.__POORT.uitgelogd("")};b.appendChild(s);b.appendChild(k)},50)})();<\/script>' : '') +
       '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#961B1D"><link rel="apple-touch-icon" href="apple-touch-icon.png">';
     return h.replace(/<head>/i, '<head>' + poort);
   }
