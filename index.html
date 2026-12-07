@@ -23,7 +23,10 @@ button[disabled]{opacity:.55;cursor:default}
 .draai{width:28px;height:28px;border-radius:50%;border:3px solid var(--lijn);border-top-color:var(--rood);animation:d .8s linear infinite}
 @keyframes d{to{transform:rotate(360deg)}}
 .test{background:#F2B705;color:#241D1E;border-radius:8px;padding:4px 10px;font-size:.8rem;font-weight:700;justify-self:start}
-</style></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
+/* Laadscherm volgt de themakeuze uit de app (Toestel, Licht, Donker); de inlogschermen blijven licht */
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]):has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--rood:#E0575B;color-scheme:dark}}
+html[data-theme="dark"]:has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--rood:#E0575B;color-scheme:dark}
+</style><script>try{var t=localStorage.getItem('credo-breda-live-v1-thema');if(t==='licht'||t==='donker')document.documentElement.setAttribute('data-theme',t==='donker'?'dark':'light')}catch(e){}</script></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
 /* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
    per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda (daarna onthouden).
