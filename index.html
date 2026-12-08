@@ -18,6 +18,11 @@ button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;
 button.tweede{background:#fff;color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
 button[disabled]{opacity:.55;cursor:default}
 .fout{color:#a3261b;font-weight:600;font-size:.95rem;min-height:1.2em}
+.pillen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pillen button{min-height:44px;padding:4px 10px;line-height:1.2;border-radius:999px;border:1px solid var(--lijn);background:#fff;color:var(--tekst);font-weight:600}
+.pillen button[aria-pressed="true"]{background:var(--rood);border-color:var(--rood);color:#fff}
+select{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:#fff;color:inherit}
+select[hidden]{display:none}
 .code{letter-spacing:8px;text-align:center;font-size:1.6rem;font-variant-numeric:tabular-nums}
 .laden{display:grid;place-items:center;gap:14px;margin-top:30vh;color:var(--muted)}
 .draai{width:28px;height:28px;border-radius:50%;border:3px solid var(--lijn);border-top-color:var(--rood);animation:d .8s linear infinite}
@@ -75,26 +80,58 @@ html[data-theme="dark"]:has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A31
   }
   /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
   function vraagRol(melding) {
-    var rollen = [['beheerder', 'Beheerder (Wes)'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
+    var rollen = [['beheerder', 'Beheerder'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
+    var keus = { r: laatste, e: lees('credo-testeerste') ? '1' : '' }, namen = null;
+    function pillen(id, label, opties) {
+      return '<div class="pillen" role="group" aria-label="' + label + '" id="' + id + '">' + opties.map(function (o) {
+        return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (keus[id] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    }
     m.innerHTML = kop(K.naam) + '<p>Testkopie: kies als wie je de app wilt zien.</p>' +
-      '<select id="r" style="font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;background:#fff;color:inherit">' +
-      rollen.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === laatste ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+      pillen('r', 'Rol', rollen) +
+      '<select id="w" aria-label="Naam" hidden></select>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
-      '<select id="e1" style="font:inherit;font-size:1.05rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;background:#fff;color:inherit">' +
-      '<option value="">Al eerder geopend</option><option value="1"' + (lees('credo-testeerste') ? ' selected' : '') + '>Eerste keer openen (alles leeg)</option></select>' +
+      pillen('e', 'Openen', [['', 'Al eerder geopend'], ['1', 'Eerste keer (alles leeg)']]) +
       '<button id="b">Inloggen</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<p class="muted">De pincode (minstens 6 tekens) zet je in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
+      '<p class="muted">De pincode (minstens 6 tekens) zet je in de testkopie bij Instellingen → Techniek → Testinlog: pincode. De namen komen na de pincode.</p>';
+    function toonNamen() {
+      var w = document.getElementById('w'), l = namen && namen[keus.r];
+      if (!w) return;
+      w.hidden = !l || !l.length;
+      var vorige = lees('credo-testwie-' + keus.r);
+      w.innerHTML = (l || []).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === vorige ? ' selected' : '') + '>' + esc(x.naam) + '</option>'; }).join('');
+    }
+    /* alleen bij openen (bewaarde pincode) en na het invullen: elke foute poging telt mee voor de blokkade */
+    var gevraagd = '';
+    function haalNamen() {
+      var pin = document.getElementById('p').value.trim();
+      if (pin.length < 6 || pin === gevraagd) return;
+      gevraagd = pin;
+      vraag({ actie: 'testNamen', pin: pin }).then(function (r) {
+        if (r.ok) { namen = r.namen; toonNamen(); }
+        else if (!r.sleutel) { if (/Pincode klopt niet/.test(r.fout)) opslaan('credo-testpin', ''); var f = document.getElementById('f'); if (f) f.textContent = r.fout; }   /* r.sleutel: oudere server zonder namenlijst */
+      }).catch(function () { gevraagd = ''; });
+    }
+    ['r', 'e'].forEach(function (id) {
+      document.getElementById(id).onclick = function (x) {
+        var k = x.target.closest('button[data-v]'); if (!k) return;
+        keus[id] = k.getAttribute('data-v');
+        Array.prototype.forEach.call(this.children, function (c) { c.setAttribute('aria-pressed', String(c === k)); });
+        if (id === 'r') toonNamen();
+      };
+    });
+    document.getElementById('p').onchange = haalNamen;
+    haalNamen();
     var b = document.getElementById('b'), f = document.getElementById('f');
     vraag({ actie: 'opwarmen' }).catch(function () { /* L91: alleen klaarzetten; mislukt = gewoon wat trager */ });
     function doe() {
-      var rol = document.getElementById('r').value, pin = document.getElementById('p').value.trim(), eerste = document.getElementById('e1').value === '1';
+      var rol = keus.r, pin = document.getElementById('p').value.trim(), eerste = keus.e === '1', w = document.getElementById('w'), wie = w.hidden ? '' : w.value;
       b.disabled = true; b.textContent = 'Inloggen…'; f.textContent = '';
       var klaar = eerste ? leegToestel() : standLees().then(function (oud) { return oud && oud.code && oud.code.id ? oud : null; });
       klaar.then(function (oud) {
         /* L91: inloggen en de app ophalen in één verzoek */
-        return vraag({ actie: 'testInloggen', rol: rol, pin: pin, eerste: eerste ? 1 : 0, start: { code: oud ? oud.code.id : '', plat: typeof DecompressionStream === 'undefined' ? 1 : 0 } }).then(function (r) {
+        return vraag({ actie: 'testInloggen', rol: rol, wie: wie, pin: pin, eerste: eerste ? 1 : 0, start: { code: oud ? oud.code.id : '', plat: typeof DecompressionStream === 'undefined' ? 1 : 0 } }).then(function (r) {
           if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
-          opslaan('credo-testrol', rol); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
+          opslaan('credo-testrol', rol); if (wie) opslaan('credo-testwie-' + rol, wie); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
           b.textContent = 'App openen…';
           return r.r ? verwerk(r.r, oud, r.sleutel) : openen();   /* oudere server zonder start: zoals eerst */
         });
@@ -143,7 +180,7 @@ html[data-theme="dark"]:has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A31
 
   /* L91: "eerste keer openen" op de testkopie: niets van eerder op dit toestel (stand, thema, keuzes), alleen de schil-instellingen blijven. */
   function leegToestel() {
-    var houd = /^credo-(kanaal|testrol|testpin|testeerste|mail|sleutel-)/;
+    var houd = /^credo-(kanaal|testrol|testwie-|testpin|testeerste|mail|sleutel-)/;
     try { Object.keys(localStorage).forEach(function (k) { if (!houd.test(k)) localStorage.removeItem(k); }); } catch (e) { /* */ }
     try { sessionStorage.clear(); } catch (e) { /* */ }
     return standWeg().then(function () { return null; });
