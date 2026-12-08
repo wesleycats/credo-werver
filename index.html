@@ -5,32 +5,32 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Credo App">
 <style>
-:root{--rood:#961B1D;--tekst:#241D1E;--muted:#6b6264;--lijn:#e6dedb;--bg:#faf7f5;color-scheme:light}
+:root{--rood:#961B1D;--tekst:#241D1E;--muted:#6b6264;--lijn:#e6dedb;--bg:#faf7f5;--vlak:#fff;--knop:#961B1D;--fout:#a3261b;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tekst);min-height:100dvh;display:flex;justify-content:center;
   padding:max(24px,env(safe-area-inset-top,0px)) 20px max(24px,env(safe-area-inset-bottom,0px))}
 main{width:100%;max-width:400px;display:grid;gap:14px;align-content:start;margin-top:6vh}
 .merk{display:flex;align-items:center;gap:12px}.merk img{width:52px;height:52px;border-radius:12px}
 h1{font-size:1.6rem;margin:0}p{margin:0}.muted{color:var(--muted);font-size:.9rem}
-input{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:#fff;color:inherit}
+input{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:var(--vlak);color:inherit}
 input:focus{outline:2px solid var(--rood);outline-offset:1px}
-button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;background:var(--rood);color:#fff;width:100%;cursor:pointer}
-button.tweede{background:#fff;color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
+button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;background:var(--knop);color:#fff;width:100%;cursor:pointer}
+button.tweede{background:var(--vlak);color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
 button[disabled]{opacity:.55;cursor:default}
-.fout{color:#a3261b;font-weight:600;font-size:.95rem;min-height:1.2em}
+.fout{color:var(--fout);font-weight:600;font-size:.95rem;min-height:1.2em}
 .pillen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pillen button{min-height:44px;padding:4px 10px;line-height:1.2;border-radius:999px;border:1px solid var(--lijn);background:#fff;color:var(--tekst);font-weight:600}
-.pillen button[aria-pressed="true"]{background:var(--rood);border-color:var(--rood);color:#fff}
-select{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:#fff;color:inherit}
+.pillen button{min-height:44px;padding:4px 10px;line-height:1.2;border-radius:999px;border:1px solid var(--lijn);background:var(--vlak);color:var(--tekst);font-weight:600}
+.pillen button[aria-pressed="true"]{background:var(--knop);border-color:var(--knop);color:#fff}
+select{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);border-radius:12px;width:100%;background:var(--vlak);color:inherit}
 select[hidden]{display:none}
 .code{letter-spacing:8px;text-align:center;font-size:1.6rem;font-variant-numeric:tabular-nums}
 .laden{display:grid;place-items:center;gap:14px;margin-top:30vh;color:var(--muted)}
 .draai{width:28px;height:28px;border-radius:50%;border:3px solid var(--lijn);border-top-color:var(--rood);animation:d .8s linear infinite}
 @keyframes d{to{transform:rotate(360deg)}}
 .test{background:#F2B705;color:#241D1E;border-radius:8px;padding:4px 10px;font-size:.8rem;font-weight:700;justify-self:start}
-/* Laadscherm volgt de themakeuze uit de app (Toestel, Licht, Donker); de inlogschermen blijven licht */
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]):has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--rood:#E0575B;color-scheme:dark}}
-html[data-theme="dark"]:has(.laden){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--rood:#E0575B;color-scheme:dark}
+/* Laadscherm en inlogschermen volgen de themakeuze uit de app (Toestel, Licht, Donker) */
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--vlak:#201A1B;--rood:#E0575B;--knop:#B4373B;--fout:#FF8A8D;color-scheme:dark}}
+html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151112;--vlak:#201A1B;--rood:#E0575B;--knop:#B4373B;--fout:#FF8A8D;color-scheme:dark}
 </style><script>try{var t=localStorage.getItem('credo-breda-live-v1-thema');if(t==='licht'||t==='donker')document.documentElement.setAttribute('data-theme',t==='donker'?'dark':'light')}catch(e){}</script></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
 /* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
