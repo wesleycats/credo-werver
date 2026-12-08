@@ -125,19 +125,31 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     vraag({ actie: 'opwarmen' }).catch(function () { /* L91: alleen klaarzetten; mislukt = gewoon wat trager */ });
     function doe() {
       var rol = keus.r, pin = document.getElementById('p').value.trim(), eerste = keus.e === '1', w = document.getElementById('w'), wie = w.hidden ? '' : w.value;
-      b.disabled = true; b.textContent = 'Inloggen…'; f.textContent = '';
+      b.disabled = true; var stop = aftellen(b, 'Inloggen…', 'Inloggen en rol wisselen'); f.textContent = '';
+      try { sessionStorage.setItem('dbg-t0', JSON.stringify({ t: Date.now() })); } catch (e) { /* */ }
+      var t0 = Date.now();
       var klaar = eerste ? leegToestel() : standLees().then(function (oud) { return oud && oud.code && oud.code.id ? oud : null; });
       klaar.then(function (oud) {
+        try { sessionStorage.setItem('dbg-t0', JSON.stringify({ t: t0 })); } catch (e) { /* */ }   /* leegToestel wist de sessie */
         /* L91: inloggen en de app ophalen in één verzoek */
         return vraag({ actie: 'testInloggen', rol: rol, wie: wie, pin: pin, eerste: eerste ? 1 : 0, start: { code: oud ? oud.code.id : '', plat: typeof DecompressionStream === 'undefined' ? 1 : 0 } }).then(function (r) {
-          if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
+          if (!r.ok) { stop(); b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
           opslaan('credo-testrol', rol); if (wie) opslaan('credo-testwie-' + rol, wie); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
-          b.textContent = 'App openen…';
           return r.r ? verwerk(r.r, oud, r.sleutel) : openen();   /* oudere server zonder start: zoals eerst */
         });
-      }).catch(function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Staat de testkopie al op de nieuwe versie (toegang iedereen)?'; });
+      }).catch(function () { stop(); b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Staat de testkopie al op de nieuwe versie (toegang iedereen)?'; });
     }
     b.onclick = doe; document.getElementById('p').onkeydown = function (x) { if (x.key === 'Enter') doe(); };
+  }
+  /* L111 (alleen testkopie): hoe lang het meestal duurt, geleerd door de app (dbg-tijden) */
+  function aftellen(el, tekst, soort) {
+    var a = [], t0 = Date.now();
+    try { a = (JSON.parse(lees('dbg-tijden') || '{}')[soort] || []).slice().sort(function (x, y) { return x - y; }); } catch (e) { /* */ }
+    var v = a.length ? a[Math.floor((a.length - 1) / 2)] : 0;
+    if (kanaal !== 'test' || !v) { el.textContent = tekst; return function () {}; }
+    function zet() { var d = Date.now() - t0; el.textContent = tekst + (d < v ? ' nog ±' + Math.max(1, Math.ceil((v - d) / 1000)) + ' s' : ' ' + Math.round(d / 1000) + ' s'); }
+    zet(); var t = setInterval(function () { if (!el.isConnected) clearInterval(t); else zet(); }, 250);
+    return function () { clearInterval(t); };
   }
   function vraagMail(melding) {
     if (kanaal === 'test') return vraagRol(melding);
@@ -180,7 +192,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
 
   /* L91: "eerste keer openen" op de testkopie: niets van eerder op dit toestel (stand, thema, keuzes), alleen de schil-instellingen blijven. */
   function leegToestel() {
-    var houd = /^credo-(kanaal|testrol|testwie-|testpin|testeerste|mail|sleutel-)/;
+    var houd = /^(credo-(kanaal|testrol|testwie-|testpin|testeerste|mail|sleutel-)|dbg-)/;
     try { Object.keys(localStorage).forEach(function (k) { if (!houd.test(k)) localStorage.removeItem(k); }); } catch (e) { /* */ }
     try { sessionStorage.clear(); } catch (e) { /* */ }
     return standWeg().then(function () { return null; });
