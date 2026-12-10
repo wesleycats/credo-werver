@@ -137,7 +137,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       vraag({ actie: 'testNamen', pin: pin }).then(function (r) {
         pn.disabled = false; pn.textContent = r.ok || r.sleutel ? 'Pincode klopt ✓' : 'Pincode controleren';
         var f = document.getElementById('f');
-        if (r.ok) { namen = r.namen; if (f) f.textContent = ''; toonNamen(); }
+        if (r.ok) { namen = r.namen; opslaan('credo-testpin', pin); if (f) f.textContent = ''; toonNamen(); }
         else if (!r.sleutel) { if (/Pincode klopt niet/.test(r.fout)) opslaan('credo-testpin', ''); if (f) f.textContent = r.fout; gevraagd = ''; }
         else { namen = null; toonNamen(); }   /* r.sleutel: oudere server zonder namenlijst: de pincode telt bij het inloggen */
       }).catch(function () { gevraagd = ''; pn.disabled = false; pn.textContent = 'Pincode controleren'; var f = document.getElementById('f'); if (f) f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
@@ -150,7 +150,8 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         if (id === 'r') toonNamen();
       };
     });
-    document.getElementById('pn').onclick = haalNamen;   /* alleen met een tik (of Enter): nooit stilzwijgend bij het openen */
+    document.getElementById('pn').onclick = haalNamen;
+    if (lees('credo-testpin')) haalNamen();   /* een eerder gecontroleerde pincode (op dit toestel onthouden): meteen opnieuw controleren, zonder tik */
     var b = document.getElementById('b'), f = document.getElementById('f');
     vraag({ actie: 'opwarmen' }).catch(function () { /* L91: alleen klaarzetten; mislukt = gewoon wat trager */ });
     function doe() {
