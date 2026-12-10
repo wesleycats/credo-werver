@@ -18,6 +18,7 @@ button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;
 button.tweede{background:var(--vlak);color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
 button[disabled]{opacity:.55;cursor:default}
 .fout{color:var(--fout);font-weight:600;font-size:.95rem;min-height:1.2em}
+.opties{display:grid;gap:14px}
 .pillen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pillen button{min-height:44px;padding:4px 10px;line-height:1.2;border-radius:999px;border:1px solid var(--lijn);background:var(--vlak);color:var(--tekst);font-weight:600}
 .pillen button[aria-pressed="true"]{background:var(--knop);border-color:var(--knop);color:#fff}
@@ -107,12 +108,12 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (keus[id] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     }
     m.innerHTML = kop(K.naam) + tabs('test') + '<p>Testkopie: vul de pincode in om als iemand anders in te loggen.</p>' +
-      '<div id="rl" hidden>' + pillen('r', 'Rol', rollen) + '</div>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
       '<button id="pn" class="tweede">Pincode controleren</button>' +
-      '<div id="opt" hidden>' +
+      '<div id="opt" class="opties" hidden>' + pillen('r', 'Rol', rollen) +
       '<select id="w" aria-label="Naam" hidden></select>' +
-      pillen('e', 'Openen', [['', 'Al eerder geopend'], ['1', 'Eerste keer (alles leeg)']]) +
+      pillen('e', 'Openen', [['', 'Eerder geopend'], ['1', 'Eerste keer']]) +
+      '<p class="muted">Eerste keer = alles leeg, zoals een nieuwe gebruiker.</p>' +
       '<button id="b">Inloggen</button></div><p class="fout" id="f">' + esc(melding || '') + '</p>' +
       '<p class="muted">De rol en de naam kies je pas na de juiste pincode. De pincode staat in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
     tabsKoppel();
@@ -120,7 +121,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       var w = document.getElementById('w'), l = namen && namen[keus.r];
       if (!w) return;
       w.hidden = !l || !l.length;
-      document.getElementById('rl').hidden = false; document.getElementById('opt').hidden = false;
+      document.getElementById('opt').hidden = false;
       var vorige = lees('credo-testwie-' + keus.r);
       w.innerHTML = (l || []).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === vorige ? ' selected' : '') + '>' + esc(x.naam) + '</option>'; }).join('');
     }
@@ -128,14 +129,17 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     var gevraagd = '';
     function haalNamen() {
       var pin = document.getElementById('p').value.trim();
-      if (pin.length < 6 || pin === gevraagd) return;
-      gevraagd = pin;
+      var pn = document.getElementById('pn'), f0 = document.getElementById('f');
+      if (pin.length < 6) { if (f0) f0.textContent = 'De pincode heeft minstens 6 tekens.'; return; }
+      if (pin === gevraagd && namen) { pn.textContent = 'Pincode klopt ✓'; return; }
+      gevraagd = pin; pn.disabled = true; pn.textContent = 'Controleren…'; if (f0) f0.textContent = '';
       vraag({ actie: 'testNamen', pin: pin }).then(function (r) {
+        pn.disabled = false; pn.textContent = r.ok || r.sleutel ? 'Pincode klopt ✓' : 'Pincode controleren';
         var f = document.getElementById('f');
         if (r.ok) { namen = r.namen; if (f) f.textContent = ''; toonNamen(); }
         else if (!r.sleutel) { if (/Pincode klopt niet/.test(r.fout)) opslaan('credo-testpin', ''); if (f) f.textContent = r.fout; gevraagd = ''; }
         else { namen = null; toonNamen(); }   /* r.sleutel: oudere server zonder namenlijst: de pincode telt bij het inloggen */
-      }).catch(function () { gevraagd = ''; });
+      }).catch(function () { gevraagd = ''; pn.disabled = false; pn.textContent = 'Pincode controleren'; var f = document.getElementById('f'); if (f) f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
     ['r', 'e'].forEach(function (id) {
       document.getElementById(id).onclick = function (x) {
