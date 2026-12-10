@@ -149,9 +149,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         if (id === 'r') toonNamen();
       };
     });
-    document.getElementById('p').onchange = haalNamen;
-    document.getElementById('pn').onclick = haalNamen;
-    haalNamen();
+    document.getElementById('pn').onclick = haalNamen;   /* alleen met een tik (of Enter): nooit stilzwijgend bij het openen */
     var b = document.getElementById('b'), f = document.getElementById('f');
     vraag({ actie: 'opwarmen' }).catch(function () { /* L91: alleen klaarzetten; mislukt = gewoon wat trager */ });
     function doe() {
