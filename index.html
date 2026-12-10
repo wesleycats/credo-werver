@@ -79,6 +79,16 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
   }
   /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
+  /* L113: op de testkopie kies je bovenaan tussen normaal inloggen (code per mail, zoals de anderen) en testinloggen (rol, naam en debugmenu). Niet onthouden. */
+  function tabs(actief) {
+    return '<div class="pillen" role="tablist" aria-label="Manier van inloggen" id="manier">' +
+      [['normaal', 'Normaal'], ['test', 'Test']].map(function (o) {
+        return '<button type="button" role="tab" data-v="' + o[0] + '" aria-selected="' + (actief === o[0]) + '" aria-pressed="' + (actief === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  function tabsKoppel() {
+    var t = document.getElementById('manier'); if (!t) return;
+    t.onclick = function (x) { var k = x.target.closest('button[data-v]'); if (!k) return; if (k.getAttribute('data-v') === 'test') vraagRol(); else vraagMail(); };
+  }
   function vraagRol(melding) {
     var rollen = [['beheerder', 'Beheerder'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
     var keus = { r: laatste, e: lees('credo-testeerste') ? '1' : '' }, namen = null;
@@ -86,13 +96,14 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       return '<div class="pillen" role="group" aria-label="' + label + '" id="' + id + '">' + opties.map(function (o) {
         return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (keus[id] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     }
-    m.innerHTML = kop(K.naam) + '<p>Testkopie: kies als wie je de app wilt zien.</p>' +
+    m.innerHTML = kop(K.naam) + tabs('test') + '<p>Testkopie: kies als wie je de app wilt zien.</p>' +
       pillen('r', 'Rol', rollen) +
       '<select id="w" aria-label="Naam" hidden></select>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
       pillen('e', 'Openen', [['', 'Al eerder geopend'], ['1', 'Eerste keer (alles leeg)']]) +
       '<button id="b">Inloggen</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
       '<p class="muted">De pincode (minstens 6 tekens) zet je in de testkopie bij Instellingen → Techniek → Testinlog: pincode. De namen komen na de pincode.</p>';
+    tabsKoppel();
     function toonNamen() {
       var w = document.getElementById('w'), l = namen && namen[keus.r];
       if (!w) return;
@@ -152,12 +163,12 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     return function () { clearInterval(t); };
   }
   function vraagMail(melding) {
-    if (kanaal === 'test') return vraagRol(melding);
-    m.innerHTML = kop(K.naam) + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
+    m.innerHTML = kop(K.naam) + (kanaal === 'test' ? tabs('normaal') : '') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
       '<button id="inst" class="tweede" hidden>Installeren als app</button>' +
       '<p class="muted">iPhone: Deel → Zet op beginscherm, dan blijf je ingelogd.</p>';
+    tabsKoppel();
     var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f');
     if (installEvt) document.getElementById('inst').hidden = false;
     document.getElementById('inst').onclick = function () { if (installEvt) { installEvt.prompt(); installEvt = null; this.hidden = true; } };
