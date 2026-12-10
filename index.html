@@ -49,6 +49,9 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   if (q && KANALEN[q]) { opslaan('credo-kanaal', q); history.replaceState(null, '', location.pathname); }
   var kanaal = KANALEN[lees('credo-kanaal')] ? lees('credo-kanaal') : 'breda', K = KANALEN[kanaal];
   var SK = 'credo-sleutel-' + kanaal;
+  /* L115: één pagina. Op het inlogscherm kies je Normaal (Breda, code per mail) of Test (testkopie, eerst de pincode). Het kanaal volgt die keuze en wordt na het inloggen onthouden. */
+  function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; }
+  var qTest = q === 'test';
   var installEvt = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; window.__bip = e; /* C2c: de app (Instellingen, Installeer de app) pakt hem hier uit */ var b = document.getElementById('inst'); if (b) b.hidden = false; });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* geen installatie */ });
@@ -87,7 +90,14 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   }
   function tabsKoppel() {
     var t = document.getElementById('manier'); if (!t) return;
-    t.onclick = function (x) { var k = x.target.closest('button[data-v]'); if (!k) return; if (k.getAttribute('data-v') === 'test') vraagRol(); else vraagMail(); };
+    t.onclick = function (x) { var k = x.target.closest('button[data-v]'); if (!k) return; toonInlog('', k.getAttribute('data-v')); };
+  }
+  function toonInlog(melding, tab) {
+    var t = tab || '';
+    if (!t) { try { t = sessionStorage.getItem('credo-tab') || ''; sessionStorage.removeItem('credo-tab'); } catch (e) { /* */ } }
+    if (!t) t = qTest ? 'test' : 'normaal';
+    qTest = false;
+    if (t === 'test') { kies('test'); vraagRol(melding); } else { kies('breda'); vraagMail(melding); }
   }
   function vraagRol(melding) {
     var rollen = [['beheerder', 'Beheerder'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
@@ -96,18 +106,21 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       return '<div class="pillen" role="group" aria-label="' + label + '" id="' + id + '">' + opties.map(function (o) {
         return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (keus[id] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     }
-    m.innerHTML = kop(K.naam) + tabs('test') + '<p>Testkopie: kies als wie je de app wilt zien.</p>' +
-      pillen('r', 'Rol', rollen) +
-      '<select id="w" aria-label="Naam" hidden></select>' +
+    m.innerHTML = kop(K.naam) + tabs('test') + '<p>Testkopie: vul de pincode in om als iemand anders in te loggen.</p>' +
+      '<div id="rl" hidden>' + pillen('r', 'Rol', rollen) + '</div>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
+      '<button id="pn" class="tweede">Pincode controleren</button>' +
+      '<div id="opt" hidden>' +
+      '<select id="w" aria-label="Naam" hidden></select>' +
       pillen('e', 'Openen', [['', 'Al eerder geopend'], ['1', 'Eerste keer (alles leeg)']]) +
-      '<button id="b">Inloggen</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<p class="muted">De pincode (minstens 6 tekens) zet je in de testkopie bij Instellingen → Techniek → Testinlog: pincode. De namen komen na de pincode.</p>';
+      '<button id="b">Inloggen</button></div><p class="fout" id="f">' + esc(melding || '') + '</p>' +
+      '<p class="muted">De rol en de naam kies je pas na de juiste pincode. De pincode staat in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
     tabsKoppel();
     function toonNamen() {
       var w = document.getElementById('w'), l = namen && namen[keus.r];
       if (!w) return;
       w.hidden = !l || !l.length;
+      document.getElementById('rl').hidden = false; document.getElementById('opt').hidden = false;
       var vorige = lees('credo-testwie-' + keus.r);
       w.innerHTML = (l || []).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === vorige ? ' selected' : '') + '>' + esc(x.naam) + '</option>'; }).join('');
     }
@@ -118,8 +131,10 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       if (pin.length < 6 || pin === gevraagd) return;
       gevraagd = pin;
       vraag({ actie: 'testNamen', pin: pin }).then(function (r) {
-        if (r.ok) { namen = r.namen; toonNamen(); }
-        else if (!r.sleutel) { if (/Pincode klopt niet/.test(r.fout)) opslaan('credo-testpin', ''); var f = document.getElementById('f'); if (f) f.textContent = r.fout; }   /* r.sleutel: oudere server zonder namenlijst */
+        var f = document.getElementById('f');
+        if (r.ok) { namen = r.namen; if (f) f.textContent = ''; toonNamen(); }
+        else if (!r.sleutel) { if (/Pincode klopt niet/.test(r.fout)) opslaan('credo-testpin', ''); if (f) f.textContent = r.fout; gevraagd = ''; }
+        else { namen = null; toonNamen(); }   /* r.sleutel: oudere server zonder namenlijst: de pincode telt bij het inloggen */
       }).catch(function () { gevraagd = ''; });
     }
     ['r', 'e'].forEach(function (id) {
@@ -131,6 +146,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       };
     });
     document.getElementById('p').onchange = haalNamen;
+    document.getElementById('pn').onclick = haalNamen;
     haalNamen();
     var b = document.getElementById('b'), f = document.getElementById('f');
     vraag({ actie: 'opwarmen' }).catch(function () { /* L91: alleen klaarzetten; mislukt = gewoon wat trager */ });
@@ -145,12 +161,12 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         /* L91: inloggen en de app ophalen in één verzoek */
         return vraag({ actie: 'testInloggen', rol: rol, wie: wie, pin: pin, eerste: eerste ? 1 : 0, start: { code: oud ? oud.code.id : '', plat: typeof DecompressionStream === 'undefined' ? 1 : 0 } }).then(function (r) {
           if (!r.ok) { stop(); b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
-          opslaan('credo-testrol', rol); if (wie) opslaan('credo-testwie-' + rol, wie); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
+          opslaan('credo-kanaal', 'test'); opslaan('credo-testrol', rol); if (wie) opslaan('credo-testwie-' + rol, wie); opslaan('credo-testpin', pin); opslaan('credo-testeerste', eerste ? '1' : ''); opslaan(SK, r.sleutel);
           return r.r ? verwerk(r.r, oud, r.sleutel) : openen();   /* oudere server zonder start: zoals eerst */
         });
       }).catch(function () { stop(); b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Staat de testkopie al op de nieuwe versie (toegang iedereen)?'; });
     }
-    b.onclick = doe; document.getElementById('p').onkeydown = function (x) { if (x.key === 'Enter') doe(); };
+    b.onclick = doe; document.getElementById('p').onkeydown = function (x) { if (x.key === 'Enter') { if (document.getElementById('opt').hidden) haalNamen(); else doe(); } };
   }
   /* L111 (alleen testkopie): hoe lang het meestal duurt, geleerd door de app (dbg-tijden) */
   function aftellen(el, tekst, soort) {
@@ -163,7 +179,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     return function () { clearInterval(t); };
   }
   function vraagMail(melding) {
-    m.innerHTML = kop(K.naam) + (kanaal === 'test' ? tabs('normaal') : '') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
+    m.innerHTML = kop(K.naam) + tabs('normaal') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
       '<button id="inst" class="tweede" hidden>Installeren als app</button>' +
@@ -185,7 +201,21 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   function vraagCode(tekst) {
     m.innerHTML = kop(mail) + '<p>' + esc(tekst || 'Kijk in je mail.') + '</p>' +
       '<input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">' +
-      '<button id="b">Inloggen</button><p class="fout" id="f"></p><button id="t" class="tweede">Ander adres of nieuwe code</button>';
+      '<button id="b">Inloggen</button><p class="fout" id="f"></p><button id="nw" class="tweede" disabled></button><button id="t" class="tweede">Ander adres</button>';
+    var nw = document.getElementById('nw'), tel = 10, klok = null;
+    function teller() {
+      clearInterval(klok); tel = 10;
+      function zet() { if (!nw.isConnected) { clearInterval(klok); return; } nw.disabled = tel > 0; nw.textContent = tel > 0 ? 'Nieuwe code over ' + tel + ' s' : 'Stuur een nieuwe code'; if (tel > 0) tel--; }
+      zet(); klok = setInterval(function () { zet(); if (!nw.disabled) clearInterval(klok); }, 1000);
+    }
+    teller();
+    nw.onclick = function () {
+      nw.disabled = true; nw.textContent = 'Versturen…';
+      vraag({ actie: 'code', email: mail }).then(function (r) {
+        var f = document.getElementById('f'); if (!f) return;
+        f.textContent = r.ok ? 'Nieuwe code verstuurd. Kijk ook bij spam.' : r.fout; teller();
+      }, function () { var f = document.getElementById('f'); if (f) f.textContent = 'Geen verbinding. Probeer het opnieuw.'; teller(); });
+    };
     var c = document.getElementById('c'), b = document.getElementById('b'), f = document.getElementById('f');
     function doe() {
       var code = c.value.replace(/\D/g, '');
@@ -193,7 +223,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       b.disabled = true; b.textContent = 'Controleren…'; f.textContent = '';
       vraag({ actie: 'inloggen', email: mail, code: code }).then(function (r) {
         if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
-        opslaan(SK, r.sleutel); openen(null);
+        opslaan('credo-kanaal', 'breda'); opslaan(SK, r.sleutel); openen(null);
       }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
     b.onclick = doe; c.oninput = function () { if (c.value.replace(/\D/g, '').length === 6) doe(); };
@@ -229,7 +259,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       (kanaal === 'test' ? '<script>(function(){var n=0,t=setInterval(function(){var b=document.querySelector(".testbalk");if(!b&&++n<100)return;clearInterval(t);if(!b)return;' +
         'var x=(window.__META&&__META.poort&&__META.poort.test)||{};var s=document.createElement("span");s.textContent=" · als "+(x.rol||"?")+(x.naam?" ("+x.naam+")":"")+" · ";' +
         'var k=document.createElement("button");k.type="button";k.textContent="Wissel rol";k.style.cssText="font:inherit;font-weight:700;background:none;border:0;padding:0;text-decoration:underline;color:inherit;cursor:pointer";' +
-        'k.onclick=function(){window.__POORT.uitgelogd("")};b.appendChild(s);b.appendChild(k)},50)})();<\/script>' : '') +
+        'k.onclick=function(){try{sessionStorage.setItem("credo-tab","test")}catch(e){}window.__POORT.uitgelogd("")};b.appendChild(s);b.appendChild(k)},50)})();<\/script>' : '') +
       '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#961B1D"><link rel="apple-touch-icon" href="apple-touch-icon.png">';
     return h.replace(/<head>/i, '<head>' + poort);
   }
@@ -263,7 +293,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   }
   function openen(vers) {
     var sleutel = lees(SK);
-    if (!sleutel) { standWeg(); var mel = ''; try { mel = sessionStorage.getItem('credo-melding') || ''; sessionStorage.removeItem('credo-melding'); } catch (e) { /* */ } return vraagMail(mel); }
+    if (!sleutel) { standWeg(); var mel = ''; try { mel = sessionStorage.getItem('credo-melding') || ''; sessionStorage.removeItem('credo-melding'); } catch (e) { /* */ } return toonInlog(mel); }
     var plat = typeof DecompressionStream === 'undefined';
     var verplicht = false;
     try { verplicht = sessionStorage.getItem('credo-vers') === '1'; sessionStorage.removeItem('credo-vers'); } catch (e) { /* */ }
@@ -273,7 +303,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       /* 2. de nieuwe stand van de server; met de code alleen als die anders is */
       return vraag({ actie: 'start', sleutel: sleutel, code: oud && oud.code && oud.sleutel === sleutel ? oud.code.id : '', plat: plat ? 1 : 0 }).then(function (r) {
         if (!r.ok) {
-          if (r.sleutel) { opslaan(SK, ''); return standWeg().then(function () { if (getoond) location.reload(); else vraagMail(r.fout); }); }
+          if (r.sleutel) { opslaan(SK, ''); return standWeg().then(function () { if (getoond) location.reload(); else toonInlog(r.fout); }); }
           throw new Error(r.fout || 'Openen lukte niet');
         }
         return verwerk(r.r, oud, sleutel);
