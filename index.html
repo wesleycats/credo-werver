@@ -55,7 +55,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; }
   var qTest = q === 'test';
   var installEvt = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; window.__bip = e; /* C2c: de app (Instellingen, Installeer de app) pakt hem hier uit */ var b = document.getElementById('inst'); if (b) b.hidden = false; });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; window.__bip = e; /* de app (Installeer de app) pakt hem hier uit; de inlogpagina toont zelf geen installeerknop meer */ });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* geen installatie */ });
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -186,13 +186,9 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     m.innerHTML = kop(K.naam) + tabs('normaal') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<button id="al" class="tweede">Ik heb al een code</button>' +
-      '<button id="inst" class="tweede" hidden>Installeren als app</button>' +
-      '<p class="muted">iPhone: Deel → Zet op beginscherm, dan blijf je ingelogd.</p>';
+      '<button id="al" class="tweede">Ik heb al een code</button>';
     tabsKoppel();
     var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f');
-    if (installEvt) document.getElementById('inst').hidden = false;
-    document.getElementById('inst').onclick = function () { if (installEvt) { installEvt.prompt(); installEvt = null; this.hidden = true; } };
     function stuur() {
       mail = e.value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { f.textContent = 'Vul een geldig e-mailadres in.'; return; }
