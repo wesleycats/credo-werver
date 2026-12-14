@@ -36,20 +36,23 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
 </style><script>try{var t=localStorage.getItem('credo-breda-live-v1-thema');if(t==='licht'||t==='donker')document.documentElement.setAttribute('data-theme',t==='donker'?'dark':'light')}catch(e){}</script></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
 /* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
-   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda (daarna onthouden).
+   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda | ?v=proef (daarna onthouden).
    Opslag op dit toestel: de sleutel (localStorage) en de laatste stand + app-code (IndexedDB), zodat de app meteen iets toont. */
 (function () {
   'use strict';
   var KANALEN = {
     test: { naam: 'Testkopie', url: 'https://script.google.com/macros/s/AKfycbw2h9khXGLC5hAl_DKPwqFVRC4wM1hOQEOzfDk4-PO3q2bsSUeL6PUodGJ7dwEyqreU/exec' },
-    breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' }
+    breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' },
+    proef: { naam: 'Breda proef', url: '' }   /* QA-1: tweede implementatie naast Breda; leeg = bestaat nog niet. Alleen via ?v=proef, terug met ?v=breda */
   };
   var m = document.getElementById('m');
   function opslaan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* privémodus */ } }
   function lees(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   var q = new URLSearchParams(location.search).get('v');
-  if (q && KANALEN[q]) { opslaan('credo-kanaal', q); history.replaceState(null, '', location.pathname); }
-  var kanaal = KANALEN[lees('credo-kanaal')] ? lees('credo-kanaal') : 'breda', K = KANALEN[kanaal];
+  function bruikbaar(k) { return !!(KANALEN[k] && KANALEN[k].url); }
+  if (q && bruikbaar(q)) { opslaan('credo-kanaal', q); if (q !== 'test') opslaan('credo-normaal', q); history.replaceState(null, '', location.pathname); }
+  var normaal = bruikbaar(lees('credo-normaal')) ? lees('credo-normaal') : 'breda';   // welke server bij "Normaal" hoort: breda of proef
+  var kanaal = bruikbaar(lees('credo-kanaal')) ? lees('credo-kanaal') : normaal, K = KANALEN[kanaal];
   var SK = 'credo-sleutel-' + kanaal;
   /* L115: één pagina. Op het inlogscherm kies je Normaal (Breda, code per mail) of Test (testkopie, eerst de pincode). Het kanaal volgt die keuze en wordt na het inloggen onthouden. */
   function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; }
@@ -81,7 +84,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   var mail = lees('credo-mail');
   function kop(sub) {
     return '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">' + esc(sub) + '</p></div></div>' +
-      (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
+      (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : kanaal === 'proef' ? '<span class="test">PROEF · echte Breda-cijfers</span>' : '');
   }
   /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
   /* L113: op de testkopie kies je bovenaan tussen normaal inloggen (code per mail, zoals de anderen) en testinloggen (rol, naam en debugmenu). Niet onthouden. */
@@ -99,7 +102,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     if (!t) { try { t = sessionStorage.getItem('credo-tab') || ''; sessionStorage.removeItem('credo-tab'); } catch (e) { /* */ } }
     if (!t) t = qTest ? 'test' : 'normaal';
     qTest = false;
-    if (t === 'test') { kies('test'); vraagRol(melding); } else { kies('breda'); vraagMail(melding); }
+    if (t === 'test') { kies('test'); vraagRol(melding); } else { kies(normaal); vraagMail(melding); }
   }
   function vraagRol(melding) {
     var rollen = [['beheerder', 'Beheerder'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
@@ -229,7 +232,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       b.disabled = true; b.textContent = 'Controleren…'; f.textContent = '';
       vraag({ actie: 'inloggen', email: mail, code: code }).then(function (r) {
         if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
-        opslaan('credo-kanaal', 'breda'); opslaan(SK, r.sleutel); openen(null);
+        opslaan('credo-kanaal', kanaal); opslaan(SK, r.sleutel); openen(null);
       }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
     b.onclick = doe; c.oninput = function () { if (c.value.replace(/\D/g, '').length === 6) doe(); };
@@ -239,7 +242,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
 
   /* L91: "eerste keer openen" op de testkopie: niets van eerder op dit toestel (stand, thema, keuzes), alleen de schil-instellingen blijven. */
   function leegToestel() {
-    var houd = /^(credo-(kanaal|testrol|testwie-|testpin|testeerste|mail|sleutel-)|dbg-)/;
+    var houd = /^(credo-(kanaal|normaal|testrol|testwie-|testpin|testeerste|mail|sleutel-)|dbg-)/;
     try { Object.keys(localStorage).forEach(function (k) { if (!houd.test(k)) localStorage.removeItem(k); }); } catch (e) { /* */ }
     try { sessionStorage.clear(); } catch (e) { /* */ }
     return standWeg().then(function () { return null; });
