@@ -43,7 +43,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   var KANALEN = {
     test: { naam: 'Testkopie', url: 'https://script.google.com/macros/s/AKfycbw2h9khXGLC5hAl_DKPwqFVRC4wM1hOQEOzfDk4-PO3q2bsSUeL6PUodGJ7dwEyqreU/exec' },
     breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' },
-    proef: { naam: 'Breda proef', url: '' }   /* QA-1: tweede implementatie naast Breda; leeg = bestaat nog niet. Alleen via ?v=proef, terug met ?v=breda */
+    proef: { naam: 'Breda proef', url: 'https://script.google.com/macros/s/AKfycbzm-MEoZtBHbRTcs-tZti3Tya6w7cROTUn8YTlq_CfqLDM4ss0bxkQyGeo0f3IpzgF0/exec' }   /* QA-1: tweede implementatie naast Breda. Alleen via ?v=proef, terug met ?v=breda */
   };
   var m = document.getElementById('m');
   function opslaan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* privémodus */ } }
