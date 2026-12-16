@@ -16,7 +16,6 @@ input{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);bo
 input:focus{outline:2px solid var(--rood);outline-offset:1px}
 button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;background:var(--knop);color:#fff;width:100%;cursor:pointer}
 button.tweede{background:var(--vlak);color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
-button.link{background:none;border:0;color:var(--muted);font-weight:600;font-size:.9rem;min-height:auto;width:auto;padding:4px;text-decoration:underline;justify-self:center}
 button[disabled]{opacity:.55;cursor:default}
 .fout{color:var(--fout);font-weight:600;font-size:.95rem;min-height:1.2em}
 .opties{display:grid;gap:14px}
@@ -37,7 +36,11 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
 </style><script>try{var t=localStorage.getItem('credo-breda-live-v1-thema');if(t==='licht'||t==='donker')document.documentElement.setAttribute('data-theme',t==='donker'?'dark':'light')}catch(e){}</script></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
 /* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
-   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda | ?v=tilburg (daarna onthouden).
+   per rol, van de server van de vestiging (Apps Script, doPost).
+   B2 (16 dec): geen vestigingkeuze meer vooraf. Het inlogscherm vraagt parallel bij alle vestigingen (kentMail) welke
+   het e-mailadres kent, en logt daar in; meerdere treffers (alleen de beheerder) geven een klein keuzeschermpje.
+   ?v=test blijft de enige ingang voor de testkopie (naast 3x op het logo); een ?v=<vestiging>-link werkt nog steeds
+   als snelkoppeling maar wordt niet meer gegeven (de server stuurt nu de kale link, zonder ?v=).
    Opslag op dit toestel: de sleutel (localStorage) en de laatste stand + app-code (IndexedDB), zodat de app meteen iets toont. */
 (function () {
   'use strict';
@@ -53,18 +56,16 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   function leesTab(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   var q = new URLSearchParams(location.search).get('v');
   function bruikbaar(k) { return !!(KANALEN[k] && KANALEN[k].url); }
-  /* B (16 dec): een kale link (geen ?v=, niets eerder onthouden op dit toestel) vraagt eerst welke vestiging,
-     in plaats van stil op Breda te vallen. Eén keer per toestel; een ?v=-link of een eerdere keuze slaat dit over. */
-  var eersteKeer = !q && !lees('credo-normaal') && !lees('credo-kanaal') && !leesTab('credo-kanaal-tab');
   var VESTIGINGEN = Object.keys(KANALEN).filter(function (k) { return k !== 'test'; });
   if (q && bruikbaar(q)) { opslaan('credo-kanaal', q); if (q !== 'test') opslaan('credo-normaal', q); history.replaceState(null, '', location.pathname); }
-  var normaal = bruikbaar(lees('credo-normaal')) ? lees('credo-normaal') : 'breda';   // welke server bij "Normaal" hoort (een oud onthouden kanaal dat niet meer bestaat valt terug op breda)
+  var normaal = bruikbaar(lees('credo-normaal')) ? lees('credo-normaal') : 'breda';   // welke vestiging dit toestel laatst had (voor het hervatten van een sessie; een nieuw inlogscherm gebruikt dit niet meer, dat herkent de vestiging aan het e-mailadres)
   /* L116: het kanaal van dit tabblad staat ook los in sessionStorage, zodat twee tabbladen (bv. live + test) elkaar niet meer omschakelen bij verversen; alleen een expliciete ?v= in de link overschrijft dat. */
   var kanaal = (q && bruikbaar(q)) ? q : (bruikbaar(leesTab('credo-kanaal-tab')) ? leesTab('credo-kanaal-tab') : (bruikbaar(lees('credo-kanaal')) ? lees('credo-kanaal') : normaal));
   opslaanTab('credo-kanaal-tab', kanaal);
   var K = KANALEN[kanaal];
   var SK = 'credo-sleutel-' + kanaal;
-  /* L115: één pagina. Op het inlogscherm kies je Normaal (Breda, code per mail) of Test (testkopie, eerst de pincode). Het kanaal volgt die keuze en wordt na het inloggen onthouden. */
+  /* L115: één pagina, nu zonder zichtbare vestigingkeuze. Het kanaal volgt het e-mailadres (kentMail) of de pincode-ingang
+     (testkopie) en wordt na het inloggen onthouden. */
   function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; opslaanTab('credo-kanaal-tab', k); }
   var qTest = q === 'test';
   var installEvt = null;
@@ -72,9 +73,22 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* geen installatie */ });
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function vraag(o) {
-    return fetch(K.url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
+  function vraagAan(url, o) {
+    return fetch(url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) })
       .then(function (r) { if (!r.ok) throw new Error('Server gaf ' + r.status); return r.json(); });
+  }
+  function vraag(o) { return vraagAan(K.url, o); }
+  /* B2 (16 dec): bij welke vestiging(en) hoort dit e-mailadres? Vraagt het parallel aan alle vestigingen (kentMail,
+     geen mail, geen vestigingkeuze nodig). alleMislukt onderscheidt "geen verbinding" van een echt onbekend adres. */
+  function vindVestiging(email) {
+    return Promise.all(VESTIGINGEN.map(function (k) {
+      return vraagAan(KANALEN[k].url, { actie: 'kentMail', email: email })
+        .then(function (r) { return { k: k, kent: !!(r && r.ok && r.kent), fout: !(r && r.ok) }; })
+        .catch(function () { return { k: k, kent: false, fout: true }; });
+    })).then(function (lijst) {
+      return { gevonden: lijst.filter(function (x) { return x.kent; }).map(function (x) { return x.k; }),
+        alleMislukt: lijst.length > 0 && lijst.every(function (x) { return x.fout; }) };
+    });
   }
 
   /* ---------- opslag van de laatste stand (IndexedDB) ---------- */
@@ -96,36 +110,35 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     return '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">' + esc(sub) + '</p></div></div>' +
       (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
   }
+  /* B2 (16 dec): 3x op het logo tikken opent (naast de ?v=test-link) de testkopie-pincode, zonder zichtbare knop. */
+  var logoTik = 0, logoTimer = null;
+  function logoKoppel() {
+    var img = m.querySelector('.merk img'); if (!img) return;
+    img.onclick = function () {
+      logoTik++; clearTimeout(logoTimer); logoTimer = setTimeout(function () { logoTik = 0; }, 1500);
+      if (logoTik >= 3) { logoTik = 0; kies('test'); vraagRol(); }
+    };
+  }
   /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
-  /* L113: op de testkopie kies je bovenaan tussen normaal inloggen (code per mail, zoals de anderen) en testinloggen (rol, naam en debugmenu). Niet onthouden. */
-  function tabs(actief) {
-    return '<div class="pillen" role="tablist" aria-label="Manier van inloggen" id="manier">' +
-      [['normaal', 'Normaal'], ['test', 'Test']].map(function (o) {
-        return '<button type="button" role="tab" data-v="' + o[0] + '" aria-selected="' + (actief === o[0]) + '" aria-pressed="' + (actief === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-  }
-  function tabsKoppel() {
-    var t = document.getElementById('manier'); if (!t) return;
-    t.onclick = function (x) { var k = x.target.closest('button[data-v]'); if (!k) return; toonInlog('', k.getAttribute('data-v')); };
-  }
-  /* B (16 dec): subtiel keuzescherm op de kale link, één keer per toestel (zie eersteKeer hierboven). Tikken = meteen
-     verder, alsof die vestiging met ?v= was meegegeven; de keuze wordt onthouden als "normaal" voor dat toestel. */
-  function kiesVestiging() {
+  /* B2 (16 dec): alleen nog bereikbaar via ?v=test of 3x op het logo (geen zichtbare Normaal/Test-knoppen meer). */
+  /* B2 (16 dec): klein keuzeschermpje als een e-mailadres bij meer dan één vestiging hoort (in de praktijk alleen
+     de beheerder); verder(k) gaat door met de gekozen vestiging. */
+  function kiesUit(lijst, verder) {
     m.innerHTML = '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">Welke vestiging?</p></div></div>' +
-      '<div class="pillen" role="group" aria-label="Vestiging" id="vest">' + VESTIGINGEN.map(function (k) {
+      '<div class="pillen" role="group" aria-label="Vestiging" id="vest">' + lijst.map(function (k) {
         return '<button type="button" data-v="' + k + '">' + esc(KANALEN[k].naam) + '</button>'; }).join('') + '</div>';
+    logoKoppel();
     document.getElementById('vest').onclick = function (x) {
       var b = x.target.closest('button[data-v]'); if (!b) return;
-      var k = b.getAttribute('data-v');
-      opslaan('credo-normaal', k); opslaan('credo-kanaal', k); normaal = k; kies(k);
-      openen();
+      verder(b.getAttribute('data-v'));
     };
   }
   function toonInlog(melding, tab) {
     var t = tab || '';
     if (!t) { try { t = sessionStorage.getItem('credo-tab') || ''; sessionStorage.removeItem('credo-tab'); } catch (e) { /* */ } }
-    if (!t) t = qTest ? 'test' : 'normaal';
+    if (!t) t = qTest ? 'test' : '';
     qTest = false;
-    if (t === 'test') { kies('test'); vraagRol(melding); } else { kies(normaal); vraagMail(melding); }
+    if (t === 'test') { kies('test'); vraagRol(melding); } else { vraagMailAuto(melding); }
   }
   function vraagRol(melding) {
     var rollen = [['beheerder', 'Beheerder'], ['manager', 'Manager'], ['captain', 'Captain'], ['werver', 'Werver']], laatste = lees('credo-testrol') || 'werver';
@@ -134,7 +147,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       return '<div class="pillen" role="group" aria-label="' + label + '" id="' + id + '">' + opties.map(function (o) {
         return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (keus[id] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     }
-    m.innerHTML = kop(K.naam) + tabs('test') + '<p>Testkopie: vul de pincode in om als iemand anders in te loggen.</p>' +
+    m.innerHTML = kop(K.naam) + '<p>Testkopie: vul de pincode in om als iemand anders in te loggen.</p>' +
       '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="Pincode testkopie" value="' + esc(lees('credo-testpin')) + '">' +
       '<button id="pn" class="tweede">Pincode controleren</button>' +
       '<div id="opt" class="opties" hidden>' + pillen('r', 'Rol', rollen) +
@@ -143,7 +156,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       '<p class="muted">Eerste keer = alles leeg, zoals een nieuwe gebruiker.</p>' +
       '<button id="b">Inloggen</button></div><p class="fout" id="f">' + esc(melding || '') + '</p>' +
       '<p class="muted">De rol en de naam kies je pas na de juiste pincode. De pincode staat in de testkopie bij Instellingen → Techniek → Testinlog: pincode.</p>';
-    tabsKoppel();
+    logoKoppel();
     function toonNamen() {
       var w = document.getElementById('w'), l = namen && namen[keus.r];
       if (!w) return;
@@ -208,35 +221,43 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     zet(); var t = setInterval(function () { if (!el.isConnected) clearInterval(t); else zet(); }, 250);
     return function () { clearInterval(t); };
   }
-  function vraagMail(melding) {
-    m.innerHTML = kop(K.naam) + tabs('normaal') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
+  /* B2 (16 dec): geen vestigingkeuze meer vooraf — het e-mailadres bepaalt de vestiging (vindVestiging/kentMail). */
+  function vraagMailAuto(melding) {
+    m.innerHTML = kop('Inloggen') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<button id="al" class="tweede">Ik heb al een code</button>' +
-      (VESTIGINGEN.length > 1 ? '<button type="button" id="anders" class="link">Andere vestiging?</button>' : '');
-    tabsKoppel();
-    var anders = document.getElementById('anders');
-    if (anders) anders.onclick = function () { kiesVestiging(); };   /* B (16 dec): op elk moment terug naar het keuzescherm, bijv. na een misklik */
-    var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f');
+      '<button id="al" class="tweede">Ik heb al een code</button>';
+    logoKoppel();
+    var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f'), al = document.getElementById('al');
+    function metVestiging(verderMelding, verder) {
+      return function () {
+        mail = e.value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { f.textContent = verderMelding; return; }
+        opslaan('credo-mail', mail); b.disabled = true; al.disabled = true; b.textContent = 'Even zoeken…'; f.textContent = '';
+        var terug = function (tekst) { b.disabled = false; al.disabled = false; b.textContent = 'Stuur code'; f.textContent = tekst; };
+        vindVestiging(mail).then(function (x) {
+          if (x.alleMislukt) { terug('Geen verbinding. Probeer het opnieuw.'); return; }
+          if (!x.gevonden.length) { terug('Dit e-mailadres is niet herkend.'); return; }
+          if (x.gevonden.length > 1) { b.disabled = false; al.disabled = false; b.textContent = 'Stuur code'; kiesUit(x.gevonden, function (k) { kies(k); verder(); }); return; }
+          kies(x.gevonden[0]); verder();
+        }, function () { terug('Geen verbinding. Probeer het opnieuw.'); });
+      };
+    }
     function stuur() {
-      mail = e.value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { f.textContent = 'Vul een geldig e-mailadres in.'; return; }
-      opslaan('credo-mail', mail); b.disabled = true; b.textContent = 'Versturen…'; f.textContent = '';
+      b.textContent = 'Versturen…';
       vraag({ actie: 'code', email: mail }).then(function (r) { if (r.ok) vraagCode(r.tekst); else { b.disabled = false; b.textContent = 'Stuur code'; f.textContent = r.fout; } },
         function () { b.disabled = false; b.textContent = 'Stuur code'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
-    document.getElementById('al').onclick = function () {   /* L118: een code die een manager maakte (staat al klaar; niet opnieuw aanvragen) */
-      mail = e.value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { f.textContent = 'Vul eerst je e-mailadres in.'; return; }
-      opslaan('credo-mail', mail); vraagCode('Vul de code in die je kreeg.');
-    };
-    b.onclick = stuur; e.onkeydown = function (x) { if (x.key === 'Enter') stuur(); };
+    b.onclick = metVestiging('Vul een geldig e-mailadres in.', stuur);
+    al.onclick = metVestiging('Vul eerst je e-mailadres in.', function () { vraagCode('Vul de code in die je kreeg.'); });   /* L118: een code die een manager maakte (staat al klaar; niet opnieuw aanvragen) */
+    e.onkeydown = function (x) { if (x.key === 'Enter') b.onclick(); };
     if (!mail) e.focus();
   }
   function vraagCode(tekst) {
     m.innerHTML = kop(mail) + '<p>' + esc(tekst || 'Kijk in je mail.') + '</p>' +
       '<input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">' +
       '<button id="b">Inloggen</button><p class="fout" id="f"></p><button id="nw" class="tweede" disabled></button><button id="t" class="tweede">Ander adres</button>';
+    logoKoppel();
     var nw = document.getElementById('nw'), tel = 10, klok = null;
     function teller() {
       clearInterval(klok); tel = 10;
@@ -262,7 +283,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
     b.onclick = doe; c.oninput = function () { if (c.value.replace(/\D/g, '').length === 6) doe(); };
-    document.getElementById('t').onclick = function () { vraagMail(); };
+    document.getElementById('t').onclick = function () { vraagMailAuto(); };
     c.focus();
   }
 
@@ -340,6 +361,6 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       document.getElementById('b').onclick = function () { m.innerHTML = '<div class="laden"><div class="draai"></div><span>Credo App openen…</span></div>'; openen(); };
     });
   }
-  if (eersteKeer && VESTIGINGEN.length > 1) kiesVestiging(); else openen();
+  openen();
 })();
 </script></body></html>
