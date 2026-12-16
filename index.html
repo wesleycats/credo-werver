@@ -47,14 +47,19 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   var m = document.getElementById('m');
   function opslaan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* privémodus */ } }
   function lees(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function opslaanTab(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { /* privémodus */ } }
+  function leesTab(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   var q = new URLSearchParams(location.search).get('v');
   function bruikbaar(k) { return !!(KANALEN[k] && KANALEN[k].url); }
   if (q && bruikbaar(q)) { opslaan('credo-kanaal', q); if (q !== 'test') opslaan('credo-normaal', q); history.replaceState(null, '', location.pathname); }
   var normaal = bruikbaar(lees('credo-normaal')) ? lees('credo-normaal') : 'breda';   // welke server bij "Normaal" hoort (een oud onthouden kanaal dat niet meer bestaat valt terug op breda)
-  var kanaal = bruikbaar(lees('credo-kanaal')) ? lees('credo-kanaal') : normaal, K = KANALEN[kanaal];
+  /* L116: het kanaal van dit tabblad staat ook los in sessionStorage, zodat twee tabbladen (bv. live + test) elkaar niet meer omschakelen bij verversen; alleen een expliciete ?v= in de link overschrijft dat. */
+  var kanaal = (q && bruikbaar(q)) ? q : (bruikbaar(leesTab('credo-kanaal-tab')) ? leesTab('credo-kanaal-tab') : (bruikbaar(lees('credo-kanaal')) ? lees('credo-kanaal') : normaal));
+  opslaanTab('credo-kanaal-tab', kanaal);
+  var K = KANALEN[kanaal];
   var SK = 'credo-sleutel-' + kanaal;
   /* L115: één pagina. Op het inlogscherm kies je Normaal (Breda, code per mail) of Test (testkopie, eerst de pincode). Het kanaal volgt die keuze en wordt na het inloggen onthouden. */
-  function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; }
+  function kies(k) { kanaal = k; K = KANALEN[k]; SK = 'credo-sleutel-' + k; opslaanTab('credo-kanaal-tab', k); }
   var qTest = q === 'test';
   var installEvt = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; window.__bip = e; /* de app (Installeer de app) pakt hem hier uit; de inlogpagina toont zelf geen installeerknop meer */ });
