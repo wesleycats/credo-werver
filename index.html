@@ -16,6 +16,7 @@ input{font:inherit;font-size:1.1rem;padding:14px;border:1px solid var(--lijn);bo
 input:focus{outline:2px solid var(--rood);outline-offset:1px}
 button{font:inherit;font-weight:700;min-height:52px;border-radius:12px;border:0;background:var(--knop);color:#fff;width:100%;cursor:pointer}
 button.tweede{background:var(--vlak);color:var(--tekst);border:1px solid var(--lijn);font-weight:600}
+button.link{background:none;border:0;color:var(--muted);font-weight:600;font-size:.9rem;min-height:auto;width:auto;padding:4px;text-decoration:underline;justify-self:center}
 button[disabled]{opacity:.55;cursor:default}
 .fout{color:var(--fout);font-weight:600;font-size:.95rem;min-height:1.2em}
 .opties{display:grid;gap:14px}
@@ -211,8 +212,11 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     m.innerHTML = kop(K.naam) + tabs('normaal') + '<p>Log in met je e-mailadres. Je krijgt een code per mail.</p>' +
       '<input id="e" type="email" autocomplete="email" inputmode="email" placeholder="Je e-mailadres" value="' + esc(mail) + '">' +
       '<button id="b">Stuur code</button><p class="fout" id="f">' + esc(melding || '') + '</p>' +
-      '<button id="al" class="tweede">Ik heb al een code</button>';
+      '<button id="al" class="tweede">Ik heb al een code</button>' +
+      (VESTIGINGEN.length > 1 ? '<button type="button" id="anders" class="link">Andere vestiging?</button>' : '');
     tabsKoppel();
+    var anders = document.getElementById('anders');
+    if (anders) anders.onclick = function () { kiesVestiging(); };   /* B (16 dec): op elk moment terug naar het keuzescherm, bijv. na een misklik */
     var e = document.getElementById('e'), b = document.getElementById('b'), f = document.getElementById('f');
     function stuur() {
       mail = e.value.trim().toLowerCase();
