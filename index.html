@@ -36,13 +36,14 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
 </style><script>try{var t=localStorage.getItem('credo-breda-live-v1-thema');if(t==='licht'||t==='donker')document.documentElement.setAttribute('data-theme',t==='donker'?'dark':'light')}catch(e){}</script></head><body><main id="m"><div class="laden"><div class="draai"></div><span>Credo App openen…</span></div></main>
 <script>
 /* Schil van de Credo App (bouwopdracht A, 6 dec). Hier staan geen gegevens of sleutels: na het inloggen komt de app zelf,
-   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda (daarna onthouden).
+   per rol, van de server van de vestiging (Apps Script, doPost). Kanaal: ?v=test | ?v=breda | ?v=tilburg (daarna onthouden).
    Opslag op dit toestel: de sleutel (localStorage) en de laatste stand + app-code (IndexedDB), zodat de app meteen iets toont. */
 (function () {
   'use strict';
   var KANALEN = {
     test: { naam: 'Testkopie', url: 'https://script.google.com/macros/s/AKfycbw2h9khXGLC5hAl_DKPwqFVRC4wM1hOQEOzfDk4-PO3q2bsSUeL6PUodGJ7dwEyqreU/exec' },
-    breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' }
+    breda: { naam: 'Breda', url: 'https://script.google.com/macros/s/AKfycbz_0DwjN0v1P9In1zLVBP0vLTf-8VDRy8NKE3Zu96sl9YMh1mrnxDOZ9G902Vglgg/exec' },
+    tilburg: { naam: 'Tilburg', url: 'https://script.google.com/macros/s/AKfycbyvGDzxpAiqnMyKzrG1_-fXxTDXCBGOIyyyLxJJPFYQ6qpDEqFYwh5_8XSBegTmGvKlew/exec' }
   };
   var m = document.getElementById('m');
   function opslaan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* privémodus */ } }
