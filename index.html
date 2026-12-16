@@ -52,6 +52,10 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   function leesTab(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   var q = new URLSearchParams(location.search).get('v');
   function bruikbaar(k) { return !!(KANALEN[k] && KANALEN[k].url); }
+  /* B (16 dec): een kale link (geen ?v=, niets eerder onthouden op dit toestel) vraagt eerst welke vestiging,
+     in plaats van stil op Breda te vallen. Eén keer per toestel; een ?v=-link of een eerdere keuze slaat dit over. */
+  var eersteKeer = !q && !lees('credo-normaal') && !lees('credo-kanaal') && !leesTab('credo-kanaal-tab');
+  var VESTIGINGEN = Object.keys(KANALEN).filter(function (k) { return k !== 'test'; });
   if (q && bruikbaar(q)) { opslaan('credo-kanaal', q); if (q !== 'test') opslaan('credo-normaal', q); history.replaceState(null, '', location.pathname); }
   var normaal = bruikbaar(lees('credo-normaal')) ? lees('credo-normaal') : 'breda';   // welke server bij "Normaal" hoort (een oud onthouden kanaal dat niet meer bestaat valt terug op breda)
   /* L116: het kanaal van dit tabblad staat ook los in sessionStorage, zodat twee tabbladen (bv. live + test) elkaar niet meer omschakelen bij verversen; alleen een expliciete ?v= in de link overschrijft dat. */
@@ -101,6 +105,19 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
   function tabsKoppel() {
     var t = document.getElementById('manier'); if (!t) return;
     t.onclick = function (x) { var k = x.target.closest('button[data-v]'); if (!k) return; toonInlog('', k.getAttribute('data-v')); };
+  }
+  /* B (16 dec): subtiel keuzescherm op de kale link, één keer per toestel (zie eersteKeer hierboven). Tikken = meteen
+     verder, alsof die vestiging met ?v= was meegegeven; de keuze wordt onthouden als "normaal" voor dat toestel. */
+  function kiesVestiging() {
+    m.innerHTML = '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">Welke vestiging?</p></div></div>' +
+      '<div class="pillen" role="group" aria-label="Vestiging" id="vest">' + VESTIGINGEN.map(function (k) {
+        return '<button type="button" data-v="' + k + '">' + esc(KANALEN[k].naam) + '</button>'; }).join('') + '</div>';
+    document.getElementById('vest').onclick = function (x) {
+      var b = x.target.closest('button[data-v]'); if (!b) return;
+      var k = b.getAttribute('data-v');
+      opslaan('credo-normaal', k); opslaan('credo-kanaal', k); normaal = k; kies(k);
+      openen();
+    };
   }
   function toonInlog(melding, tab) {
     var t = tab || '';
@@ -319,6 +336,6 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       document.getElementById('b').onclick = function () { m.innerHTML = '<div class="laden"><div class="draai"></div><span>Credo App openen…</span></div>'; openen(); };
     });
   }
-  openen();
+  if (eersteKeer && VESTIGINGEN.length > 1) kiesVestiging(); else openen();
 })();
 </script></body></html>
