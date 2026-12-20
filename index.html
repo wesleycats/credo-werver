@@ -110,13 +110,17 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     return '<div class="merk"><img src="icon-192.png" alt=""><div><h1>Credo App</h1><p class="muted">' + esc(sub) + '</p></div></div>' +
       (kanaal === 'test' ? '<span class="test">TESTOMGEVING</span>' : '');
   }
-  /* B2 (16 dec): 3x op het logo tikken opent (naast de ?v=test-link) de testkopie-pincode, zonder zichtbare knop. */
+  /* B2 (16 dec): 3x op het logo tikken opent (naast de ?v=test-link) de testkopie-pincode, zonder zichtbare knop.
+     Fix (20 dec): stond de testomgeving al open, dan schakelt 3x tikken terug naar het normale inlogscherm. */
   var logoTik = 0, logoTimer = null;
   function logoKoppel() {
     var img = m.querySelector('.merk img'); if (!img) return;
     img.onclick = function () {
       logoTik++; clearTimeout(logoTimer); logoTimer = setTimeout(function () { logoTik = 0; }, 1500);
-      if (logoTik >= 3) { logoTik = 0; kies('test'); vraagRol(); }
+      if (logoTik >= 3) {
+        logoTik = 0;
+        if (kanaal === 'test') { kies(normaal); vraagMailAuto(); } else { kies('test'); vraagRol(); }
+      }
     };
   }
   /* L90: op de testkopie geen mail, maar een rol kiezen (met de pincode uit Instellingen → Testinlog: pincode). */
