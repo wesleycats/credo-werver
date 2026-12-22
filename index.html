@@ -87,7 +87,7 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         .catch(function () { return { k: k, kent: false, fout: true }; });
     })).then(function (lijst) {
       return { gevonden: lijst.filter(function (x) { return x.kent; }).map(function (x) { return x.k; }),
-        alleMislukt: lijst.length > 0 && lijst.every(function (x) { return x.fout; }) };
+        ietsMislukt: lijst.some(function (x) { return x.fout; }), alleMislukt: lijst.length > 0 && lijst.every(function (x) { return x.fout; }) };
     });
   }
 
@@ -241,7 +241,8 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
         var terug = function (tekst) { b.disabled = false; al.disabled = false; b.textContent = 'Stuur code'; f.textContent = tekst; };
         vindVestiging(mail).then(function (x) {
           if (x.alleMislukt) { terug('Geen verbinding. Probeer het opnieuw.'); return; }
-          if (!x.gevonden.length) { terug('Dit e-mailadres is niet herkend.'); return; }
+          /* 22 dec: reageert één vestiging niet, dan weten we niet of het adres daar bekend is */
+          if (!x.gevonden.length) { terug(x.ietsMislukt ? 'Geen verbinding. Probeer het opnieuw.' : 'Dit e-mailadres kennen we niet. Gebruik het adres waarop je de uitnodiging kreeg, of vraag je manager.'); return; }
           if (x.gevonden.length > 1) { b.disabled = false; al.disabled = false; b.textContent = 'Stuur code'; kiesUit(x.gevonden, function (k) { kies(k); verder(); }); return; }
           kies(x.gevonden[0]); verder();
         }, function () { terug('Geen verbinding. Probeer het opnieuw.'); });
@@ -273,16 +274,17 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
       nw.disabled = true; nw.textContent = 'Versturen…';
       vraag({ actie: 'code', email: mail }).then(function (r) {
         var f = document.getElementById('f'); if (!f) return;
-        f.textContent = r.ok ? 'Nieuwe code verstuurd. Kijk ook bij spam.' : r.fout; teller();
-      }, function () { var f = document.getElementById('f'); if (f) f.textContent = 'Geen verbinding. Probeer het opnieuw.'; teller(); });
+        if (r.ok) { c.value = ''; c.focus(); }
+        f.className = r.ok ? 'muted' : 'fout'; f.textContent = r.ok ? 'Nieuwe code verstuurd. Kijk ook bij spam.' : r.fout; teller();
+      }, function () { var f = document.getElementById('f'); if (f) { f.className = 'fout'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; } teller(); });
     };
     var c = document.getElementById('c'), b = document.getElementById('b'), f = document.getElementById('f');
     function doe() {
-      var code = c.value.replace(/\D/g, '');
+      var code = c.value.replace(/\D/g, ''); f.className = 'fout';
       if (code.length !== 6) { f.textContent = 'De code heeft 6 cijfers.'; return; }
       b.disabled = true; b.textContent = 'Controleren…'; f.textContent = '';
       vraag({ actie: 'inloggen', email: mail, code: code }).then(function (r) {
-        if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; return; }
+        if (!r.ok) { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = r.fout; c.value = ''; c.focus(); return; }
         opslaan('credo-kanaal', kanaal); opslaan(SK, r.sleutel); openen(null);
       }, function () { b.disabled = false; b.textContent = 'Inloggen'; f.textContent = 'Geen verbinding. Probeer het opnieuw.'; });
     }
