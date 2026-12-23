@@ -330,6 +330,16 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     document.open(); document.write(h); document.close();
   }
   var getoond = false;
+  /* PRO-35: rem op een herlaadlus. De tweede keer herladen binnen 20 s (dus de derde keer laden) toont niet meer de bewaarde stand,
+     want die was blijkbaar niet goed, maar wacht op de nieuwe. Gewoon opnieuw openen telt niet mee. */
+  var rem = false;
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') {
+      var lad = JSON.parse(sessionStorage.getItem('credo-rem') || '[]').filter(function (t) { return Date.now() - t < 20000; });
+      lad.push(Date.now()); sessionStorage.setItem('credo-rem', JSON.stringify(lad)); rem = lad.length >= 2;
+    }
+  } catch (e) { /* geen opslag: dan zonder rem */ }
   /* Het antwoord van start (of testInloggen met start): bewaren op het toestel en tonen. */
   function verwerk(x, oud, sleutel) {
     var code = x.pagina ? { id: x.code, pagina: x.pagina } : (oud && oud.code);
@@ -352,7 +362,8 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
     try { verplicht = sessionStorage.getItem('credo-vers') === '1'; sessionStorage.removeItem('credo-vers'); } catch (e) { /* */ }
     standLees().then(function (oud) {
       /* 1. meteen de laatste stand (als die er is en er geen nieuwe versie gevraagd is) */
-      if (oud && oud.code && oud.st && oud.sleutel === sleutel && !verplicht) { getoond = true; toon(oud.code, oud.st, sleutel); }
+      var kan = !!(oud && oud.code && oud.st && oud.sleutel === sleutel);
+      if (kan && !verplicht && !rem) { getoond = true; toon(oud.code, oud.st, sleutel); }
       /* 2. de nieuwe stand van de server; met de code alleen als die anders is */
       return vraag({ actie: 'start', sleutel: sleutel, code: oud && oud.code && oud.sleutel === sleutel ? oud.code.id : '', plat: plat ? 1 : 0 }).then(function (r) {
         if (!r.ok) {
@@ -360,6 +371,10 @@ html[data-theme="dark"]{--tekst:#EEE7E8;--muted:#AA9FA1;--lijn:#3A3133;--bg:#151
           throw new Error(r.fout || 'Openen lukte niet');
         }
         return verwerk(r.r, oud, sleutel);
+      }, function (e) {
+        /* geen verbinding: de app kan dan ook niet verversen en dus niet blijven herladen; de bewaarde stand is beter dan niets */
+        if (rem && !verplicht && kan && e instanceof TypeError) { getoond = true; toon(oud.code, oud.st, sleutel); return; }
+        throw e;
       });
     }).catch(function (e) {
       if (getoond) return;   /* de app draait al met de laatste stand; hij ververst zelf */
