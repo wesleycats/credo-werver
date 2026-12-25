@@ -71,12 +71,12 @@ function omgeving(ps,al){const rs=l=>{const m=new Map();for(const x of l){const 
   drukte(p)}
  const sm=al.filter(x=>x.t.shop==='supermarket'&&isKeten(naamVan(x.t)));
  for(const p of ps){p.sup={};for(const q of STRALEN)p.sup[q]=0;for(const x of sm){if(Math.abs(x.la-p.la)>.03)continue;const d=meter(p.la,p.lo,x.la,x.lo);for(const q of STRALEN)if(d<=q)p.sup[q]++}}}
-/* geschatte drukte; met INST.inw telt mee hoeveel inwoners er per ketensupermarkt binnen die straal wonen: zwaar bij een buurtsupermarkt, licht bij een centrum */
+/* geschatte drukte; met INST.inw telt mee hoeveel inwoners er per ketensupermarkt binnen die straal wonen: zwaar bij een buurtsupermarkt, licht bij een centrum of een kleine losse winkel */
 const STRALEN=[500,1000,1500,2000,3000],INST={inw:1500,auto:true};
 const perSuper=p=>p.inw&&p.sup?p.inw[INST.inw]/Math.max(1,p.sup[INST.inw]):null;
 function drukte(p){const o=p.om;if(!o)return;const k=isKeten(p.naam),i=INST.inw?perSuper(p):null;
  if(i===null)p.score=Math.min(60,o.winkels*1.5)+(p.w?14:0)+(k?12:0)+(o.park?8:0)+Math.min(8,o.haltes*3);
- else{const c=p.w?1:Math.min(1,o.winkels/40);p.score=Math.min(45,o.winkels*1.1)+(p.w?10:0)+(k?8:0)+(o.park?6:0)+Math.min(6,o.haltes*2)+(35-22*c)*Math.min(1.5,i/(INST.inw===500?2200:5000))/1.5}
+ else{const c=p.w?1:Math.min(1,o.winkels/40);p.score=Math.min(45,o.winkels*1.1)+(p.w?10:0)+(k?8:0)+(o.park?6:0)+Math.min(6,o.haltes*2)+(35-22*c)*(k||p.w?1:.35)*Math.min(1.5,i/(INST.inw===500?2200:5000))/1.5}
  p.score=Math.min(100,Math.round(p.score));p.druk=p.score>=55?2:p.score>=30?1:0}
 /* inwoners: CBS-vierkanten van 500 m (2024), in tegels van 10 km die op het toestel blijven staan */
 const CBS='https://service.pdok.nl/cbs/vierkantstatistieken500m/2024/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=vierkantstatistieken500m:Vierkant500M2024&outputFormat=application/json&propertyName=aantalInwoners&count=1000&bbox=';
