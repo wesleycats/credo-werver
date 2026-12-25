@@ -33,12 +33,17 @@ h1{font-size:21px;margin:0;line-height:1.1}
 #sug button:hover,#sug button.op{background:var(--roodz)}
 #kaartvak{grid-area:kaart;position:relative}
 #kaart{position:absolute;inset:0;background:#e9eef0}
-#hier{position:absolute;z-index:900;top:64px;left:50%;transform:translateX(-50%);box-shadow:0 2px 10px #0003;white-space:nowrap}
-#auto{position:absolute;z-index:900;top:12px;left:10px;font-size:14px;padding:6px 10px;border-color:#cbc3c1;color:var(--ink);box-shadow:0 2px 10px #0003}
+#hier{position:absolute;z-index:900;top:12px;left:50%;transform:translateX(-50%);box-shadow:0 2px 10px #0003;white-space:nowrap}
+.pil{position:absolute;z-index:900;top:4px;border:0;background:none;padding:6px;min-height:44px;font-size:14px}
+.pil::before{content:"";position:absolute;inset:6px 2px;background:#fff;border-radius:16px;box-shadow:0 1px 6px #0004;z-index:-1}
+#auto{left:4px;padding:6px 13px;display:flex;align-items:center;gap:7px;isolation:isolate}#auto i{width:26px;height:16px;border-radius:8px;background:#b9b1af;position:relative}#auto i::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:2px;left:2px}
+#auto[aria-pressed=true] i{background:var(--groen)}#auto[aria-pressed=true] i::after{left:12px}
+#legK{right:4px;padding:6px 13px;display:none;isolation:isolate}
+#zoek svg{display:none;margin:auto}
 #laad{position:absolute;z-index:950;inset:0 0 auto;pointer-events:none;text-align:center}#laad[hidden]{display:none}
 #laad>div{height:6px;background:#f0d5d5;overflow:hidden}#laadB{display:block;height:100%;width:35%;background:var(--rood);animation:loop 1.2s ease-in-out infinite}
 #laad.vast #laadB{animation:none;transition:width .25s}@keyframes loop{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-#laadT{display:inline-block;margin-top:58px;background:var(--ink);color:#fff;border-radius:18px;padding:5px 14px;font-size:14px}
+#laadT{display:inline-block;margin-top:9px;background:var(--ink);color:#fff;border-radius:18px;padding:5px 14px;font-size:14px}
 #legenda{position:absolute;z-index:800;left:10px;bottom:26px;background:#fffffff0;border-radius:8px;padding:7px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:3px 12px;max-width:calc(100% - 20px)}
 #legenda i,.st i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 #lijst{grid-area:lijst;border-right:1px solid var(--lijn);display:flex;flex-direction:column;overflow:hidden}
@@ -48,7 +53,7 @@ h1{font-size:21px;margin:0;line-height:1.1}
 #fil{padding:10px 14px;border-bottom:1px solid var(--lijn);flex:none}
 .rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #fil label,.vorm label{font-size:13px;color:var(--mut);display:block}
-#fil details{margin-top:8px}summary{cursor:pointer;min-height:32px;color:var(--rood);font-weight:700}
+#fil details{margin-top:8px}.dubbel{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.dubbel:has([open]) details{grid-column:1/-1}.dubbel summary{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #cbc3c1;border-radius:8px;color:var(--ink);font-weight:400;list-style:none}.dubbel summary::-webkit-details-marker{display:none}.dubbel [open] summary{border-color:var(--rood);color:var(--rood);font-weight:700;margin-bottom:8px}summary{cursor:pointer;min-height:32px;color:var(--rood);font-weight:700}
 .vink{display:flex!important;gap:8px;align-items:center;min-height:44px;font-size:16px!important;color:var(--ink)!important}
 .vink input{width:20px;min-height:20px;flex:none;accent-color:var(--rood)}
 #meld{padding:10px 14px;font-size:15px;background:var(--zacht);border-bottom:1px solid var(--lijn);flex:none}
@@ -77,13 +82,15 @@ dl{display:grid;grid-template-columns:128px 1fr;margin:0;gap:5px 10px}dt{color:v
 .acties{padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap}
 #toast{position:fixed;z-index:3000;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;max-width:92vw}
 #toast:empty{display:none}
-.leaflet-container{font:inherit}#hier:disabled{color:var(--ink);border-color:#cbc3c1;cursor:default}.leaflet-control-attribution{font-size:11px}
+.leaflet-container{font:inherit}#hier:disabled{color:var(--ink);border-color:#cbc3c1;cursor:default}.leaflet-control-attribution{font-size:11px;white-space:nowrap}
 @media(max-width:800px){
  body{display:block;height:auto;min-height:100%}
- header{padding:10px 12px}h1{font-size:18px}
- #zoek{flex-basis:100%;flex-wrap:wrap}#zoek .veld{flex-basis:100%}#zoek select{flex:1}#zoek .knop{flex:1}
+ header{padding:8px 10px;gap:8px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #zoek{flex-basis:100%;gap:6px}#zoek select{width:82px;padding:8px 6px}#zoek .knop{width:48px;padding:0}#zoek .knop span{display:none}#zoek svg{display:block}
+ #snel{gap:6px}#snel button{position:relative;border:0;padding:6px 12px;font-size:14px;isolation:isolate}#snel button::before{content:"";position:absolute;inset:6px 0;border:1px solid #ffffff80;border-radius:16px;z-index:-1}#snel button.op{background:none}#snel button.op::before{background:#fff}
+ #hier{top:auto;bottom:34px}.leaflet-control-zoom{display:none}#legK{display:block}#legenda:not(.open){display:none}
  #kaartvak{height:42vh;position:sticky;top:0;z-index:600}#lijst{border:0;overflow:visible;display:block}#inh{overflow:visible}
- #legenda{font-size:13px;gap:2px 9px;padding:5px 8px}
+ #legenda{font-size:14px;gap:4px 12px;padding:9px 12px;left:auto;right:6px;top:50px;bottom:auto;flex-direction:column;box-shadow:0 2px 12px #0003}
  #paneel{top:auto;width:100%;height:86vh;border-radius:16px 16px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -91,20 +98,20 @@ dl{display:grid;grid-template-columns:128px 1fr;margin:0;gap:5px 10px}dt{color:v
 <header><h1>Locatiekaart straatwerving</h1>
 <form id="zoek" autocomplete="off"><div class="veld"><input id="q" aria-label="Plaats, postcode of adres" placeholder="Plaats, postcode of adres"><div id="sug"></div></div>
 <select id="straal" aria-label="Straal"><option value="1">1 km<option value="2">2 km<option value="3">3 km<option value="5" selected>5 km<option value="10">10 km<option value="15">15 km<option value="20">20 km<option value="25">25 km</select>
-<button class="knop">Zoeken</button></form><nav id="snel" aria-label="Snel zoeken"></nav></header>
-<main id="kaartvak"><div id="kaart"></div><div id="laad" role="status" hidden><div><i id="laadB"></i></div><span id="laadT"></span></div><button id="auto" class="knop"></button><button id="hier" class="knop" hidden>Zoek in dit gebied</button><div id="legenda"></div></main>
+<button class="knop" aria-label="Zoeken"><span>Zoeken</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></form><nav id="snel" aria-label="Snel zoeken"></nav></header>
+<main id="kaartvak"><div id="kaart"></div><div id="laad" role="status" hidden><div><i id="laadB"></i></div><span id="laadT"></span></div><button id="auto" class="pil"></button><button id="legK" class="pil" aria-expanded="false" aria-controls="legenda">Legenda</button><button id="hier" class="knop" hidden>Zoek in dit gebied</button><div id="legenda"></div></main>
 <section id="lijst"><div class="tabs" role="tablist"><button role="tab" data-t="plek">Plekken</button><button role="tab" data-t="dag">Dagplan</button><button role="tab" data-t="volg">Opvolgen</button></div>
 <div id="meld" role="status" hidden></div>
 <div id="fil"><div class="rij"><label>Dag waarop je wilt staan<input type="date" id="dag"></label><label>Sorteren<select id="sort"><option value="afst">Dichtbij het midden<option value="druk">Drukste eerst<option value="naam">Naam</select></label></div>
-<details id="meer"><summary>Filters</summary><div class="rij"><label>Soort<select id="fS"><option value="">Alles<option value="s">Supermarkten<option value="w">Winkelcentra</select></label>
+<div class="dubbel"><details id="meer" name="fil"><summary>Filters</summary><div class="rij"><label>Soort<select id="fS"><option value="">Alles<option value="s">Supermarkten<option value="w">Winkelcentra</select></label>
 <label>Geschatte drukte<select id="fD"><option value="">Alles<option value="2">Druk<option value="1">Gemiddeld of drukker</select></label>
 <label>Status<select id="fT"></select></label><label>Keten of naam<input id="fN" placeholder="Bijv. Jumbo"></label></div>
 <label class="vink"><input type="checkbox" id="fO">Open tijdens de hele dagshift (09:00–16:30)</label>
 <label class="vink"><input type="checkbox" id="fZ">Ook op zondag open</label>
 <label class="vink"><input type="checkbox" id="fM">Verberg "Mag niet"</label></details>
-<details id="inst"><summary>Instellingen</summary><label>Inwoners meetellen in de drukte<select id="inwR"><option value="0">Niet meetellen<option value="500">Binnen 500 m<option value="1000">Binnen 1 km<option value="1500" selected>Binnen 1,5 km<option value="2000">Binnen 2 km<option value="3000">Binnen 3 km</select></label><label style="margin-top:8px">Vanzelf laden zolang het beeld kleiner is dan<select id="autoR"><option value="5">5 km vanaf het midden<option value="10">10 km vanaf het midden<option value="15" selected>15 km vanaf het midden<option value="20">20 km vanaf het midden<option value="30">30 km vanaf het midden</select></label><p class="mut" style="margin:6px 0 0;font-size:14px">Verder uitgezoomd laad je met de knop op de kaart.</p></details></div>
+<details id="inst" name="fil"><summary>Instellingen</summary><label>Inwoners meetellen in de drukte<select id="inwR"><option value="0">Niet meetellen<option value="500">Binnen 500 m<option value="1000">Binnen 1 km<option value="1500" selected>Binnen 1,5 km<option value="2000">Binnen 2 km<option value="3000">Binnen 3 km</select></label><label style="margin-top:8px">Vanzelf laden zolang het beeld kleiner is dan<select id="autoR"><option value="5">5 km vanaf het midden<option value="10">10 km vanaf het midden<option value="15" selected>15 km vanaf het midden<option value="20">20 km vanaf het midden<option value="30">30 km vanaf het midden</select></label><p class="mut" style="margin:6px 0 0;font-size:14px">Verder uitgezoomd laad je met de knop op de kaart.</p><button class="knop stil" style="margin-top:8px" data-a="wissnel">Recente zoekopdrachten wissen</button></details></div></div>
 <div id="inh"></div></section>
 <aside id="paneel" hidden aria-label="Plek"></aside><div id="toast" role="status"></div>
 <input type="file" id="bestand" accept=".json" hidden>
 <script src="leaflet.js"></script>
-<script src="kaart.js?v=7"></script></body></html>
+<script src="kaart.js?v=8"></script></body></html>
