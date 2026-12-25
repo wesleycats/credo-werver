@@ -277,7 +277,7 @@ $('legenda').innerHTML=Object.values(STAT).map(v=>`<span><i style="background:${
 {const n=new Date();if(n.getHours()*60+n.getMinutes()>990)n.setDate(n.getDate()+1);$('dag').value=iso(n)}
 if(matchMedia('(min-width:801px)').matches)$('meer').open=false;
 /* Nieuwe versie? De browser bewaart de pagina zo'n 10 minuten. versie.txt gaat daar langs; hooguit één keer herladen per versie, dus nooit een lus. Bij elke wijziging: VERSIE, versie.txt en ?v= in index.html gelijk ophogen. */
-const VERSIE='11';
+const VERSIE='12';
 async function nieuweVersie(){if(!/^http/.test(location.protocol)||open||$('q')===document.activeElement)return;try{const r=await fetch('versie.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d+$/.test(v)||+v<=+VERSIE||sessionStorage.getItem('locatiekaart-versie')===v)return;sessionStorage.setItem('locatiekaart-versie',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 nieuweVersie();document.addEventListener('visibilitychange',()=>{if(!document.hidden)nieuweVersie()});
 snelTeken();teken();
