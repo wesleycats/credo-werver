@@ -264,6 +264,10 @@ $('fT').innerHTML='<option value="">Alles'+Object.entries(STAT).map(([k,v])=>`<o
 $('legenda').innerHTML=Object.values(STAT).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('')+'<span class="mut">Grotere stip = drukker</span>';
 {const n=new Date();if(n.getHours()*60+n.getMinutes()>990)n.setDate(n.getDate()+1);$('dag').value=iso(n)}
 if(matchMedia('(min-width:801px)').matches)$('meer').open=false;
+/* Nieuwe versie? De browser bewaart de pagina zo'n 10 minuten. versie.txt gaat daar langs; hooguit één keer herladen per versie, dus nooit een lus. Bij elke wijziging: VERSIE, versie.txt en ?v= in index.html gelijk ophogen. */
+const VERSIE='9';
+async function nieuweVersie(){if(!/^http/.test(location.protocol)||open||$('q')===document.activeElement)return;try{const r=await fetch('versie.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d+$/.test(v)||+v<=+VERSIE||sessionStorage.getItem('locatiekaart-versie')===v)return;sessionStorage.setItem('locatiekaart-versie',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
+nieuweVersie();document.addEventListener('visibilitychange',()=>{if(!document.hidden)nieuweVersie()});
 snelTeken();teken();
 (async()=>{try{const[u,n,c,l,ins,cb]=await Promise.all(['ud','snel','cache','laatst','inst','cbs2024'].map(k=>kv(k)));if(u&&u.plek&&u.dag)UD=u;SNEL=(n||[]).filter(x=>x.naam!=='gekozen punt op de kaart');CACHE=c||{};TEGELS=cb||{};if(ins){if(ins.inw===0||STRALEN.includes(ins.inw))INST.inw=ins.inw;INST.auto=ins.auto!==false;if([5,10,15,20,30].includes(ins.tot))INST.tot=ins.tot}$('autoR').value=INST.tot;$('inwR').value=INST.inw;autoKnop();
  for(const k in CACHE){const g=CACHE[k];if(g.la===undefined)[g.la,g.lo,g.R]=k.split('|').map(Number)}
