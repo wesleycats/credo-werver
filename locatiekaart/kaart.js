@@ -159,8 +159,10 @@ async function haalBij(vers){if(bijBezig||bezig||(vers!==true&&gedekt()))return;
  bijBezig=false;laad('');teken();kijkBij()}
 
 /* kaart */
-const kaart=L.map('kaart',{renderer:L.canvas({padding:.6,tolerance:8}),zoomControl:false,zoomSnap:.5,wheelDebounceTime:25,wheelPxPerZoomLevel:90}).setView([51.5887,4.776],12);L.control.zoom({position:'topright'}).addTo(kaart);kaart.attributionControl.setPrefix('');
+const doek=L.canvas({padding:.6,tolerance:8}),kaart=L.map('kaart',{renderer:doek,zoomControl:false,zoomSnap:.5,wheelDebounceTime:25,wheelPxPerZoomLevel:90}).setView([51.5887,4.776],12);L.control.zoom({position:'topright'}).addTo(kaart);kaart.attributionControl.setPrefix('');
 L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{minZoom:7,maxZoom:19,keepBuffer:4,updateWhenIdle:false,updateWhenZooming:false,attribution:'© Kadaster · CBS · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>'}).addTo(kaart);
+/* Leaflet rekt het doek uit zolang een zoombeweging loopt, en de stippen dus mee. Bij vliegen en met twee vingers zoomen tekenen we daarom elke stap opnieuw op vaste grootte. */
+kaart.on('zoom',()=>{if(kaart._animatingZoom||!doek._map)return;for(const i in doek._layers)doek._layers[i]._project();doek._update();doek._updateTransform(doek._center,doek._zoom)});
 const laag=L.layerGroup().addTo(kaart),ringL=L.layerGroup().addTo(kaart);
 function cirkel(){terugWeg();ringL.clearLayers();zelf=false;const c=L.circle([mid.la,mid.lo],{radius:R*1000,color:'#961B1D',weight:2,fill:false,interactive:false}).addTo(ringL);L.circleMarker([mid.la,mid.lo],{radius:5,color:'#fff',weight:2,fillColor:'#231F20',fillOpacity:1,interactive:false}).addTo(ringL);kaart.fitBounds(c.getBounds(),{padding:[8,8],animate:false})}
 for(const e of['pointerdown','wheel','keydown'])$('kaart').addEventListener(e,()=>{zelf=true},{passive:true,capture:true});
@@ -193,7 +195,7 @@ const DR=['Rustig','Gemiddeld','Druk'];
 const rijH=(p,r)=>`<button class="plek${open===p.id?' op':''}" data-p="${esc(p.id)}"><b>${esc(p.naam)}</b>${r}<small>${esc(adres(p))}</small></button>`;
 const stippen=new Map();let gef=[],max=40;
 function stip(){const nu=new Set();for(const p of gef){nu.add(p.id);const o=open===p.id,s=[p.la,p.lo,p.naam,p.druk,st(p),o].join();let m=stippen.get(p.id);if(m&&m.s===s)continue;
-  const stijl={radius:o?13:p.druk===2?10:p.druk===1?8:6,color:o?'#231F20':'#fff',weight:o?4:2,fillColor:STAT[st(p)][1],fillOpacity:.95};
+  const stijl={radius:o?12:p.druk===2?10:p.druk===1?8:6,color:o?'#231F20':'#fff',weight:o?4:2,fillColor:STAT[st(p)][1],fillOpacity:.95};
   if(!m){m=L.circleMarker([p.la,p.lo],stijl).on('click',()=>toon(p.id)).bindTooltip(()=>esc(POOL.get(p.id)?.naam||''));m.addTo(laag);stippen.set(p.id,m)}else{m.setLatLng([p.la,p.lo]);m.setStyle(stijl);m.setRadius(stijl.radius)}
   if(o)m.bringToFront();m.s=s}
  for(const[id,m]of stippen)if(!nu.has(id)){laag.removeLayer(m);stippen.delete(id)}}
@@ -275,7 +277,7 @@ $('legenda').innerHTML=Object.values(STAT).map(v=>`<span><i style="background:${
 {const n=new Date();if(n.getHours()*60+n.getMinutes()>990)n.setDate(n.getDate()+1);$('dag').value=iso(n)}
 if(matchMedia('(min-width:801px)').matches)$('meer').open=false;
 /* Nieuwe versie? De browser bewaart de pagina zo'n 10 minuten. versie.txt gaat daar langs; hooguit één keer herladen per versie, dus nooit een lus. Bij elke wijziging: VERSIE, versie.txt en ?v= in index.html gelijk ophogen. */
-const VERSIE='10';
+const VERSIE='11';
 async function nieuweVersie(){if(!/^http/.test(location.protocol)||open||$('q')===document.activeElement)return;try{const r=await fetch('versie.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d+$/.test(v)||+v<=+VERSIE||sessionStorage.getItem('locatiekaart-versie')===v)return;sessionStorage.setItem('locatiekaart-versie',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 nieuweVersie();document.addEventListener('visibilitychange',()=>{if(!document.hidden)nieuweVersie()});
 snelTeken();teken();
