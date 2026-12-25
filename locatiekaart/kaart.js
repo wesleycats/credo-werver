@@ -112,8 +112,8 @@ function voegToe(g){GEB=GEB.filter(x=>x.k!==g.k);GEB.push(g);
 function bewaarGebied(g){CACHE[g.k]={v:2,P:g.P.filter(p=>!p.buiten),op:g.op,la:g.la,lo:g.lo,R:g.R};const o=Object.keys(CACHE).sort((x,y)=>CACHE[y].op-CACHE[x].op);o.slice(12).forEach(x=>delete CACHE[x]);kv('cache',CACHE).catch(()=>{})}
 function onthoud(){laatst={la:mid.la,lo:mid.lo,naam:midNaam,R};kv('laatst',laatst).catch(()=>{});const v=SNEL.find(x=>x.naam===midNaam&&x.R===R);v?(v.n++,v.op=Date.now()):SNEL.push({...laatst,n:1,op:Date.now()});SNEL=SNEL.sort((x,y)=>y.op-x.op).slice(0,20);kv('snel',SNEL).catch(()=>{});snelTeken()}
 const KANT={naam:'Willemstraat 24, 4811AL Breda',kort:'Kantoor Breda',la:51.59392434,lo:4.77980973,R:5};
-let snelL=[];function snelTeken(){const nu=Date.now(),w=x=>x.n/(1+(nu-x.op)/6048e5);snelL=[KANT,...SNEL.filter(x=>!(x.naam===KANT.naam&&x.R===KANT.R)).sort((x,y)=>w(y)-w(x)).slice(0,5)];
- $('snel').innerHTML=snelL.map((x,i)=>`<button type="button" data-n="${i}"${mid&&x.naam===midNaam&&x.R===R?' class="op"':''}>${esc(x.kort||x.naam.replace(/, gemeente .*| ?\d{4} ?[A-Z]{2}(?= )/g,'').replace(/,? Gemeente.*/,''))} · ${x.R} km</button>`).join('')+(SNEL.length?'<button type="button" data-a="wissnel">Lijst wissen</button>':'')}
+let snelL=[];function snelTeken(){const nu=Date.now(),w=x=>x.n/(1+(nu-x.op)/6048e5);snelL=[KANT,...SNEL.filter(x=>!(x.naam===KANT.naam&&x.R===KANT.R)).map(x=>x.naam===KANT.naam?{...x,kort:KANT.kort}:x).sort((x,y)=>w(y)-w(x)).slice(0,5)];
+ $('snel').innerHTML=snelL.map((x,i)=>`<button type="button" data-n="${i}"${mid&&x.naam===midNaam&&x.R===R?' class="op"':''}>${esc(x.kort||x.naam.replace(/, gemeente .*| ?\d{4} ?[A-Z]{2}(?= )/g,'').replace(/,? Gemeente.*/,''))} · ${x.R} km</button>`).join('')}
 function naar(x,vers){mid={la:x.la,lo:x.lo};midNaam=x.naam;$('q').value=x.naam;$('straal').value=x.R;zoek(vers)}
 /* één gebied ophalen; geeft null als door() intussen nee zegt */
 let laatsteVraag=0;
@@ -159,8 +159,8 @@ async function haalBij(vers){if(bijBezig||bezig||(vers!==true&&gedekt()))return;
  bijBezig=false;laad('');teken();kijkBij()}
 
 /* kaart */
-const kaart=L.map('kaart',{renderer:L.canvas({padding:.6,tolerance:8}),zoomControl:false,zoomSnap:.5,wheelDebounceTime:25,wheelPxPerZoomLevel:90}).setView([51.5887,4.776],12);L.control.zoom({position:'topright'}).addTo(kaart);
-L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{minZoom:7,maxZoom:19,keepBuffer:4,updateWhenIdle:false,updateWhenZooming:false,attribution:'Kaart © Kadaster/PDOK · Inwoners © CBS · Winkels © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'}).addTo(kaart);
+const kaart=L.map('kaart',{renderer:L.canvas({padding:.6,tolerance:8}),zoomControl:false,zoomSnap:.5,wheelDebounceTime:25,wheelPxPerZoomLevel:90}).setView([51.5887,4.776],12);L.control.zoom({position:'topright'}).addTo(kaart);kaart.attributionControl.setPrefix('');
+L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{minZoom:7,maxZoom:19,keepBuffer:4,updateWhenIdle:false,updateWhenZooming:false,attribution:'© Kadaster · CBS · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>'}).addTo(kaart);
 const laag=L.layerGroup().addTo(kaart),ringL=L.layerGroup().addTo(kaart);
 function cirkel(){ringL.clearLayers();zelf=false;const c=L.circle([mid.la,mid.lo],{radius:R*1000,color:'#961B1D',weight:2,fill:false,interactive:false}).addTo(ringL);L.circleMarker([mid.la,mid.lo],{radius:5,color:'#fff',weight:2,fillColor:'#231F20',fillOpacity:1,interactive:false}).addTo(ringL);kaart.fitBounds(c.getBounds(),{padding:[8,8],animate:false})}
 for(const e of['pointerdown','wheel','keydown'])$('kaart').addEventListener(e,()=>{zelf=true},{passive:true,capture:true});
@@ -168,8 +168,9 @@ let lt=0,lp=0;const volgLijst=()=>{if(lp||tab!=='plek')return;lp=setTimeout(()=>
 kaart.on('move',volgLijst);
 kaart.on('moveend',()=>{if(zelf){max=40;boven()}volgLijst();kijkBij()});
 $('hier').onclick=()=>{bijStop=0;haalBij(true)};
-const autoKnop=()=>{$('auto').textContent=INST.auto?'Laden: auto':'Laden: knop';$('auto').setAttribute('aria-pressed',INST.auto)};
+const autoKnop=()=>{$('auto').innerHTML='<i></i>Auto laden';$('auto').setAttribute('aria-pressed',INST.auto)};
 $('auto').onclick=()=>{INST.auto=!INST.auto;bijStop=0;bewaarInst();autoKnop();toast(INST.auto?`Nieuwe gebieden laden vanzelf tot ${INST.tot} km vanaf het midden`:'Je laadt nieuwe gebieden zelf met de knop op de kaart');zelf=true;kijkBij()};
+$('legK').onclick=()=>$('legK').setAttribute('aria-expanded',$('legenda').classList.toggle('open'));
 const bewaarInst=()=>kv('inst',INST).catch(()=>{});
 $('autoR').onchange=()=>{INST.tot=+$('autoR').value;INST.auto=true;bijStop=0;bewaarInst();autoKnop();zelf=true;kijkBij()};
 $('inwR').onchange=()=>{INST.inw=+$('inwR').value;bewaarInst();for(const p of POOL.values())drukte(p);if(open)toon(open);teken()};
