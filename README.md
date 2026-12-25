@@ -13,3 +13,4 @@ Losse kaart met supermarkten en winkelcentra rond een adres: `https://wesleycats
 - Alles komt live van PDOK en OpenStreetMap. Er staan geen gegevens van Credo in.
 - Notities, status en het laatste resultaat staan op het toestel in IndexedDB `locatiekaart` (niet in localStorage: `leegToestel()` wist die).
 - Zelfde adres als de inlogpagina, dus gegevens van buiten altijd door `esc()`, en de CSP in `index.html` alleen verruimen als het echt moet.
+- Nieuwe versie: hoog `VERSIE` in kaart.js, `versie.txt` en `?v=` in index.html samen op; open pagina's vernieuwen zichzelf dan.
