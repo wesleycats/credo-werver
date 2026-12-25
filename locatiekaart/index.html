@@ -72,12 +72,12 @@ dl{display:grid;grid-template-columns:128px 1fr;margin:0;gap:5px 10px}dt{color:v
 .acties{padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap}
 #toast{position:fixed;z-index:3000;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;max-width:92vw}
 #toast:empty{display:none}
-.leaflet-container{font:inherit}.leaflet-control-attribution{font-size:11px}
+.leaflet-container{font:inherit}#hier:disabled{color:var(--ink);border-color:#cbc3c1;cursor:default}.leaflet-control-attribution{font-size:11px}
 @media(max-width:800px){
  body{display:block;height:auto;min-height:100%}
  header{padding:10px 12px}h1{font-size:18px}
  #zoek{flex-basis:100%;flex-wrap:wrap}#zoek .veld{flex-basis:100%}#zoek select{flex:1}#zoek .knop{flex:1}
- #kaartvak{height:44vh}#lijst{border:0;overflow:visible;display:block}#inh{overflow:visible}
+ #kaartvak{height:42vh;position:sticky;top:0;z-index:600}#lijst{border:0;overflow:visible;display:block}#inh{overflow:visible}
  #legenda{font-size:13px;gap:2px 9px;padding:5px 8px}
  #paneel{top:auto;width:100%;height:86vh;border-radius:16px 16px 0 0}
 }
@@ -87,10 +87,10 @@ dl{display:grid;grid-template-columns:128px 1fr;margin:0;gap:5px 10px}dt{color:v
 <form id="zoek" autocomplete="off"><div class="veld"><input id="q" aria-label="Plaats, postcode of adres" placeholder="Plaats, postcode of adres"><div id="sug"></div></div>
 <select id="straal" aria-label="Straal"><option value="1">1 km<option value="2">2 km<option value="3">3 km<option value="5" selected>5 km<option value="10">10 km<option value="15">15 km<option value="20">20 km<option value="25">25 km</select>
 <button class="knop">Zoeken</button></form><nav id="snel" aria-label="Snel zoeken"></nav></header>
-<main id="kaartvak"><div id="kaart"></div><button id="hier" class="knop" hidden>Zoek rond dit punt</button><div id="legenda"></div></main>
+<main id="kaartvak"><div id="kaart"></div><button id="hier" class="knop" hidden>Zoek in dit gebied</button><div id="legenda"></div></main>
 <section id="lijst"><div class="tabs" role="tablist"><button role="tab" data-t="plek">Plekken</button><button role="tab" data-t="dag">Dagplan</button><button role="tab" data-t="volg">Opvolgen</button></div>
 <div id="meld" role="status" hidden></div>
-<div id="fil"><div class="rij"><label>Dag waarop je wilt staan<input type="date" id="dag"></label><label>Sorteren<select id="sort"><option value="afst">Dichtbij eerst<option value="druk">Drukste eerst<option value="naam">Naam</select></label></div>
+<div id="fil"><div class="rij"><label>Dag waarop je wilt staan<input type="date" id="dag"></label><label>Sorteren<select id="sort"><option value="afst">Dichtbij het midden<option value="druk">Drukste eerst<option value="naam">Naam</select></label></div>
 <details id="meer"><summary>Filters</summary><div class="rij"><label>Soort<select id="fS"><option value="">Alles<option value="s">Supermarkten<option value="w">Winkelcentra</select></label>
 <label>Geschatte drukte<select id="fD"><option value="">Alles<option value="2">Druk<option value="1">Gemiddeld of drukker</select></label>
 <label>Status<select id="fT"></select></label><label>Keten of naam<input id="fN" placeholder="Bijv. Jumbo"></label></div>
@@ -101,4 +101,4 @@ dl{display:grid;grid-template-columns:128px 1fr;margin:0;gap:5px 10px}dt{color:v
 <aside id="paneel" hidden aria-label="Plek"></aside><div id="toast" role="status"></div>
 <input type="file" id="bestand" accept=".json" hidden>
 <script src="leaflet.js"></script>
-<script src="kaart.js"></script></body></html>
+<script src="kaart.js?v=2"></script></body></html>
