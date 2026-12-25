@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Meting</title></head><body>
+<textarea id="in" aria-label="Invoer" rows="6" cols="60"></textarea><button id="go">Meet</button><pre id="uit"></pre>
+<script>
+const PD='https://api.pdok.nl/bzk/locatieserver/search/v3_1/',$=i=>document.getElementById(i);
+const naarRD=(la,lo)=>{const p=.36*(la-52.1551744),l=.36*(lo-5.38720621);return[155000+190094.945*l-11832.228*p*l-114.221*p*p*l-32.391*l**3-.705*p-2.34*p**3*l-.608*p*l**3-.008*l*l+.148*p*p*l**3,463000+309056.544*p+3638.893*l*l+73.077*p*p-157.984*p*l*l+59.788*p**3+.433*l-6.439*p*p*l*l-.032*p*l+.092*l**4-.054*p*l**4]};
+const M=(a,b,c,d)=>{const r=Math.PI/180;return Math.hypot((d-b)*r*Math.cos((a+c)/2*r),(c-a)*r)*6371000};
+async function cel(x1,y1,x2,y2){let o=[];for(let s=0;;s+=1000){const j=await(await fetch('https://service.pdok.nl/cbs/vierkantstatistieken500m/2024/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=vierkantstatistieken500m:Vierkant500M2024&outputFormat=application/json&propertyName=aantalInwoners&count=1000&startIndex='+s+'&bbox='+[x1,y1,x2,y2].map(Math.round)+',urn:ogc:def:crs:EPSG::28992')).json();
+ for(const f of j.features){const n=f.properties.aantalInwoners;if(n>0)o.push([f.bbox[0],f.bbox[1],n])}if(j.features.length<1000)return o}}
+const inw=(C,x,y,r)=>{let t=0;for(const[a,b,n]of C){if(a>x+r||a+500<x-r||b>y+r||b+500<y-r)continue;let k=0;for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(Math.hypot(a+50+i*100-x,b+50+j*100-y)<=r)k++;t+=n*k/25}return Math.round(t)};
+$('go').onclick=async()=>{try{$('uit').textContent='bezig';const P=[];
+ for(const l of $('in').value.split(/[\n;]/).filter(Boolean)){const[k,q]=l.split('=');const c=/^([\d.]+),([\d.]+)$/.exec(q.trim());if(c){P.push({k,la:+c[1],lo:+c[2],w:'coord'});continue}
+  const d=(await(await fetch(PD+'free?rows=1&fl=weergavenaam,centroide_ll&fq='+encodeURIComponent('type:(adres OR postcode OR weg)')+'&q='+encodeURIComponent(q))).json()).response.docs[0];const m=/\(([\d.]+) ([\d.]+)/.exec(d.centroide_ll);P.push({k,la:+m[2],lo:+m[1],w:d.weergavenaam})}
+ const a=(t,r)=>P.map(p=>`nwr${t}(around:${r},${p.la},${p.lo});`).join('');
+ const Q=`[out:json][timeout:90];(${a('["shop"="supermarket"]',2000)}${a('["shop"]',150)}${a('["amenity"="parking"]',200)}${a('["highway"="bus_stop"]',350)}${a('["shop"="mall"]',150)});out center tags;`;
+ const r=await fetch('https://overpass.openstreetmap.fr/api/interpreter',{method:'POST',body:new URLSearchParams({data:Q})});if(!r.ok)throw Error('overpass '+r.status);
+ const E=new Map((await r.json()).elements.map(e=>[e.type+e.id,{la:e.lat??e.center.lat,lo:e.lon??e.center.lon,t:e.tags}])),el=[...E.values()];
+ const uit=[];for(const p of P){const n=(f,m)=>el.filter(e=>f(e.t)&&M(p.la,p.lo,e.la,e.lo)<=m).length,[x,y]=naarRD(p.la,p.lo),C=await cel(x-2500,y-2500,x+2500,y+2500),s=t=>t.shop==='supermarket',ket=t=>s(t)&&/albert|jumbo|lidl|aldi|plus|dirk|nettorama|hoogvliet|coop|spar|boni|vomar|boon|jan linders/i.test(t.name||t.brand||'');
+  uit.push([p.k,p.w.replace(/,/g,' '),n(t=>t.shop&&!/^(vacant|no|mall)$/.test(t.shop),150),n(t=>t.amenity==='parking'&&!/private|no/.test(t.access||''),200),n(t=>t.highway==='bus_stop',350),n(t=>t.shop==='mall',150),n(ket,150),...[500,1000,1500,2000].flatMap(q=>[inw(C,x,y,q),n(ket,q)])].join(','))}
+ $('uit').textContent=uit.join('\n')+'\nKLAAR'}catch(e){$('uit').textContent='FOUT '+e.message}};
+</script></body></html>
