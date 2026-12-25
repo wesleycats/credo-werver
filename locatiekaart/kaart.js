@@ -72,7 +72,7 @@ function omgeving(ps,al){const rs=l=>{const m=new Map();for(const x of l){const 
  const sm=al.filter(x=>x.t.shop==='supermarket'&&isKeten(naamVan(x.t)));
  for(const p of ps){p.sup={};for(const q of STRALEN)p.sup[q]=0;for(const x of sm){if(Math.abs(x.la-p.la)>.03)continue;const d=meter(p.la,p.lo,x.la,x.lo);for(const q of STRALEN)if(d<=q)p.sup[q]++}}}
 /* geschatte drukte; met INST.inw telt mee hoeveel inwoners er per ketensupermarkt binnen die straal wonen: zwaar bij een buurtsupermarkt, licht bij een centrum of een kleine losse winkel */
-const STRALEN=[500,1000,1500,2000,3000],INST={inw:1500,auto:true,tot:15,zoom:16};
+const STRALEN=[500,1000,1500,2000,3000],INST={inw:1500,auto:true,tot:15,zoom:16,stip:15};
 const perSuper=p=>p.inw&&p.sup?p.inw[INST.inw]/Math.max(1,p.sup[INST.inw]):null;
 function drukte(p){const o=p.om;if(!o)return;const k=isKeten(p.naam),i=INST.inw?perSuper(p):null;
  if(i===null)p.score=Math.min(60,o.winkels*1.5)+(p.w?14:0)+(k?12:0)+(o.park?8:0)+Math.min(8,o.haltes*3);
@@ -164,7 +164,10 @@ L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EP
 /* Leaflet rekt het doek uit zolang een zoombeweging loopt, en de stippen dus mee. Bij vliegen en met twee vingers zoomen tekenen we daarom elke stap opnieuw op vaste grootte. */
 kaart.on('zoom',()=>{if(kaart._animatingZoom||!doek._map)return;for(const i in doek._layers)doek._layers[i]._project();doek._update();doek._updateTransform(doek._center,doek._zoom)});
 const laag=L.layerGroup().addTo(kaart),ringL=L.layerGroup().addTo(kaart);
-function cirkel(){terugWeg();ringL.clearLayers();zelf=false;const c=L.circle([mid.la,mid.lo],{radius:R*1000,color:'#961B1D',weight:2,fill:false,interactive:false}).addTo(ringL);L.circleMarker([mid.la,mid.lo],{radius:5,color:'#fff',weight:2,fillColor:'#231F20',fillOpacity:1,interactive:false}).addTo(ringL);kaart.fitBounds(c.getBounds(),{padding:[8,8],animate:false})}
+/* ver uitgezoomd gaan de stippen van de kaart af; de laag, de plekken en de lijst blijven bestaan, dus inzoomen haalt niets opnieuw op. Het beeld van je eigen zoekopdracht houdt altijd stippen. */
+let zoekZ=99;function toonStip(){if(kaart._animatingZoom)return;const weg=INST.stip>0&&kaart.getZoom()<zoekZ-.01&&zijR()>INST.stip;if(weg===kaart.hasLayer(laag))weg?laag.remove():laag.addTo(kaart);$('ver').hidden=!weg||!gef.length}
+kaart.on('zoom moveend resize',toonStip);
+function cirkel(){terugWeg();ringL.clearLayers();zelf=false;const c=L.circle([mid.la,mid.lo],{radius:R*1000,color:'#961B1D',weight:2,fill:false,interactive:false}).addTo(ringL);L.circleMarker([mid.la,mid.lo],{radius:5,color:'#fff',weight:2,fillColor:'#231F20',fillOpacity:1,interactive:false}).addTo(ringL);kaart.fitBounds(c.getBounds(),{padding:[8,8],animate:false});zoekZ=kaart.getZoom();toonStip()}
 for(const e of['pointerdown','wheel','keydown'])$('kaart').addEventListener(e,()=>{zelf=true},{passive:true,capture:true});
 let lt=0,lp=0;const volgLijst=()=>{if(vliegt||lp||tab!=='plek')return;lp=setTimeout(()=>{lp=0;requestAnimationFrame(()=>{lt=Date.now();lijst()})},Math.max(0,90-(Date.now()-lt)))};
 kaart.on('move',volgLijst);
@@ -183,6 +186,7 @@ const autoKnop=()=>{$('auto').innerHTML='<i></i>Auto laden';$('auto').setAttribu
 $('auto').onclick=()=>{INST.auto=!INST.auto;bijStop=0;bewaarInst();autoKnop();toast(INST.auto?`Nieuwe gebieden laden vanzelf tot ${INST.tot} km vanaf het midden`:'Je laadt nieuwe gebieden zelf met de knop op de kaart');zelf=true;kijkBij()};
 $('legK').onclick=()=>$('legK').setAttribute('aria-expanded',$('legenda').classList.toggle('open'));
 const bewaarInst=()=>kv('inst',INST).catch(()=>{});
+$('stipR').onchange=()=>{INST.stip=+$('stipR').value;bewaarInst();toonStip()};
 $('autoR').onchange=()=>{INST.tot=+$('autoR').value;INST.auto=true;bijStop=0;bewaarInst();autoKnop();zelf=true;kijkBij()};
 $('inwR').onchange=()=>{INST.inw=+$('inwR').value;bewaarInst();for(const p of POOL.values())drukte(p);if(open)toon(open);teken()};
 /* terug naar de eerste regel, want de lijst is nu een andere */
@@ -198,7 +202,8 @@ function stip(){const nu=new Set();for(const p of gef){nu.add(p.id);const o=open
   const stijl={radius:o?12:p.druk===2?10:p.druk===1?8:6,color:o?'#231F20':'#fff',weight:o?4:2,fillColor:STAT[st(p)][1],fillOpacity:.95};
   if(!m){m=L.circleMarker([p.la,p.lo],stijl).on('click',()=>toon(p.id)).bindTooltip(()=>esc(POOL.get(p.id)?.naam||''));m.addTo(laag);stippen.set(p.id,m)}else{m.setLatLng([p.la,p.lo]);m.setStyle(stijl);m.setRadius(stijl.radius)}
   if(o)m.bringToFront();m.s=s}
- for(const[id,m]of stippen)if(!nu.has(id)){laag.removeLayer(m);stippen.delete(id)}}
+ for(const[id,m]of stippen)if(!nu.has(id)){laag.removeLayer(m);stippen.delete(id)}
+ toonStip()}
 const regels=new Map();
 function regel(p,d,wd,fe,o,afst){const t=p.naam+'|'+adres(p)+'|'+p.druk+'|'+p.oh+'|'+st(p)+'|'+d;let r=regels.get(p.id);
  if(!r||r.t!==t){const e=document.createElement('button');e.className='plek';e.dataset.p=p.id;e.innerHTML=`<b>${esc(p.naam)}</b><span class="r r1">${p.om?DR[p.druk]:'–'}</span><small>${esc(adres(p))}</small><span class="r"></span><small${fe?' class="oranje"':''}>${dagTekst(d)}: ${tt2(tijden(p.oh,wd))}${fe?' (feestdag, check)':''}</small><span class="r st"><i style="background:${STAT[st(p)][1]}"></i>${STAT[st(p)][0]}</span>`;r={t,e,a:e.children[3]};regels.set(p.id,r)}
@@ -277,11 +282,11 @@ $('legenda').innerHTML=Object.values(STAT).map(v=>`<span><i style="background:${
 {const n=new Date();if(n.getHours()*60+n.getMinutes()>990)n.setDate(n.getDate()+1);$('dag').value=iso(n)}
 if(matchMedia('(min-width:801px)').matches)$('meer').open=false;
 /* Nieuwe versie? De browser bewaart de pagina zo'n 10 minuten. versie.txt gaat daar langs; hooguit één keer herladen per versie, dus nooit een lus. Bij elke wijziging: VERSIE, versie.txt en ?v= in index.html gelijk ophogen. */
-const VERSIE='12';
+const VERSIE='13';
 async function nieuweVersie(){if(!/^http/.test(location.protocol)||open||$('q')===document.activeElement)return;try{const r=await fetch('versie.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d+$/.test(v)||+v<=+VERSIE||sessionStorage.getItem('locatiekaart-versie')===v)return;sessionStorage.setItem('locatiekaart-versie',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 nieuweVersie();document.addEventListener('visibilitychange',()=>{if(!document.hidden)nieuweVersie()});
 snelTeken();teken();
-(async()=>{try{const[u,n,c,l,ins,cb]=await Promise.all(['ud','snel','cache','laatst','inst','cbs2024'].map(k=>kv(k)));if(u&&u.plek&&u.dag)UD=u;SNEL=(n||[]).filter(x=>x.naam!=='gekozen punt op de kaart');CACHE=c||{};TEGELS=cb||{};if(ins){if(ins.inw===0||STRALEN.includes(ins.inw))INST.inw=ins.inw;INST.auto=ins.auto!==false;if([5,10,15,20,30].includes(ins.tot))INST.tot=ins.tot;if([0,15,16,17].includes(ins.zoom))INST.zoom=ins.zoom}$('autoR').value=INST.tot;$('zoomR').value=INST.zoom;$('inwR').value=INST.inw;autoKnop();
+(async()=>{try{const[u,n,c,l,ins,cb]=await Promise.all(['ud','snel','cache','laatst','inst','cbs2024'].map(k=>kv(k)));if(u&&u.plek&&u.dag)UD=u;SNEL=(n||[]).filter(x=>x.naam!=='gekozen punt op de kaart');CACHE=c||{};TEGELS=cb||{};if(ins){if(ins.inw===0||STRALEN.includes(ins.inw))INST.inw=ins.inw;INST.auto=ins.auto!==false;if([5,10,15,20,30].includes(ins.tot))INST.tot=ins.tot;if([0,15,16,17].includes(ins.zoom))INST.zoom=ins.zoom;if([0,5,10,15,20,30].includes(ins.stip))INST.stip=ins.stip}$('stipR').value=INST.stip;$('autoR').value=INST.tot;$('zoomR').value=INST.zoom;$('inwR').value=INST.inw;autoKnop();
  for(const k in CACHE){const g=CACHE[k];if(g.la===undefined)[g.la,g.lo,g.R]=k.split('|').map(Number)}
  for(const[k,g]of Object.entries(CACHE).sort((x,y)=>x[1].op-y[1].op))if(g.v===2&&Date.now()-g.op<864e5){g.P.forEach(drukte);voegToe({k,...g})}navigator.storage?.persist?.().catch(()=>{});if(l&&!mid)naar(l.naam==='gekozen punt op de kaart'?KANT:l,false);else{snelTeken();teken()}}catch(e){toast('Deze browser bewaart niets. Notities gaan verloren bij sluiten.')}})();
 }
