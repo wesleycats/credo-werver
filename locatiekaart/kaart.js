@@ -123,10 +123,11 @@ let bezig=false,bijT,bijBezig=false,bijStop=0,zelf=false;
 const beeldR=()=>{const b=kaart.getBounds(),c=kaart.getCenter();return meter(c.lat,c.lng,b.getNorth(),b.getEast())/1000};
 function gedekt(){const b=kaart.getBounds(),c=kaart.getCenter(),nu=Date.now(),f=.75,h=(b.getNorth()-c.lat)*f,w=(b.getEast()-c.lng)*f;
  return[[0,0],[h,0],[-h,0],[0,w],[0,-w]].every(([y,x])=>GEB.some(g=>!g.beperkt&&nu-g.op<864e5&&meter(g.la,g.lo,c.lat+y,c.lng+x)<=g.R*1000))}
-function kijkBij(){clearTimeout(bijT);if(!mid||!zelf||bezig||bijBezig)return;const nodig=!gedekt(),r=beeldR(),auto=r<=21.5&&Date.now()>bijStop;$('hier').hidden=!nodig||auto;$('hier').textContent=r>25?'Zoom in om hier te zoeken':'Zoek in dit gebied';$('hier').disabled=r>25;
+/* grenzen 30 en 33 km: 75% van het halve beeld past dan altijd in de 25 km die we ophalen, dus nooit een lus */
+function kijkBij(){clearTimeout(bijT);if(!mid||!zelf||bezig||bijBezig)return;const nodig=!gedekt(),r=beeldR(),auto=r<=30&&Date.now()>bijStop;$('hier').hidden=!nodig||auto;$('hier').textContent=r>33?'Zoom in om hier te zoeken':'Zoek in dit gebied';$('hier').disabled=r>33;
  if(nodig&&auto)bijT=setTimeout(()=>haalBij(),Math.max(900,laatsteVraag+12000-Date.now()))}
-async function haalBij(vers){if(bijBezig||bezig||(vers!==true&&gedekt()))return;const mijn=run,door=()=>mijn===run,m=kaart.getCenter(),r=Math.min(25,Math.max(3,Math.ceil(beeldR()*1.15)));bijBezig=true;const h=$('hier');h.hidden=false;h.disabled=true;h.textContent='Gebied ophalen…';
- try{const g=await haalGebied({la:m.lat,lo:m.lng},r,door,()=>{});if(!g)return;if(g.beperkt)bijStop=Date.now()+12e4}catch(e){if(!door())return;bijStop=Date.now()+12e4;toast('Dit gebied ophalen lukt nu niet. Probeer het zo opnieuw.')}
+async function haalBij(vers){if(bijBezig||bezig||(vers!==true&&gedekt()))return;const mijn=run,door=()=>mijn===run,m=kaart.getCenter(),r=Math.min(25,Math.max(3,Math.ceil(beeldR()*1.1)));bijBezig=true;const h=$('hier');h.hidden=false;h.disabled=true;h.textContent='Gebied ophalen…';
+ try{const g=await haalGebied({la:m.lat,lo:m.lng},r,door,()=>{});if(!g)return;stand=g.op;if(g.beperkt)bijStop=Date.now()+12e4}catch(e){if(!door())return;bijStop=Date.now()+12e4;toast('Dit gebied ophalen lukt nu niet. Probeer het zo opnieuw.')}
  bijBezig=false;h.hidden=true;kijkBij()}
 
 /* kaart */
@@ -166,7 +167,7 @@ function lijst(){const b=kaart.getBounds(),c=kaart.getCenter(),so=$('sort').valu
  const tb=document.querySelector('[data-t=plek]'),tx='Plekken'+(z.length?` (${z.length})`:'');if(tb.textContent!==tx)tb.textContent=tx;
  const d=$('dag').value,dt=vanIso(d),wd=dt.getDay(),fe=feest(dt),el=z.slice(0,max).map(([p,a])=>regel(p,d,wd,fe,open===p.id,a));
  if(z.length>max)el.push(meerE);
- const vh=z.length?`<div class="leeg">${z.length} van ${POOL.size} plekken in beeld. Afstand vanaf het midden van de kaart.${stand?' Opgehaald '+tijdTekst(stand)+'.':''}</div><div class="acties"><button class="knop stil" data-a="ververs">Vernieuwen</button><button class="knop stil" data-a="csv">Lijst als CSV</button></div>`
+ const vh=z.length?`<div class="leeg">${z.length} van ${POOL.size} plekken in beeld. Afstand vanaf het midden van de kaart.${stand?' Laatst opgehaald '+tijdTekst(stand)+'.':''}</div><div class="acties"><button class="knop stil" data-a="ververs">Vernieuwen</button><button class="knop stil" data-a="csv">Lijst als CSV</button></div>`
   :bezig||bijBezig?'<div class="leeg"><b>Winkels ophalen…</b></div>':`<div class="leeg"><b>Geen plekken in beeld</b>${POOL.size&&!gef.length?'Zet een filter uit.':'Zoom uit of verschuif de kaart.'}</div>`;
  if(voet.h!==vh)voet.innerHTML=voet.h=vh;el.push(voet);
  const nu=$('inh').children;let gelijk=nu.length===el.length;for(let i=0;gelijk&&i<el.length;i++)gelijk=nu[i]===el[i];if(!gelijk)$('inh').replaceChildren(...el);
@@ -201,7 +202,7 @@ $('paneel').addEventListener('input',e=>{const v=e.target.dataset.v;if(!v||!open
 /* acties */
 const tel=(n,b,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:t}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const kopie=async s=>{try{await navigator.clipboard.writeText(s)}catch(e){const x=document.createElement('textarea');x.value=s;document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast('Gekopieerd')};
-const A={opnieuw:()=>zoek(),ververs(){if(beeldR()>25){toast('Zoom eerst wat verder in');return}haalBij(true)},dicht(){sluit();teken()},
+const A={opnieuw:()=>zoek(),ververs(){if(beeldR()>33){toast('Zoom eerst wat verder in');return}haalBij(true)},dicht(){sluit();teken()},
  kantoor(){naar(KANT,false)},wissnel(){SNEL=[];kv('snel',SNEL).catch(()=>{});snelTeken();toast('Snelknoppen gewist')},
  plan(){const d=$('dag').value,l=UD.dag[d]||(UD.dag[d]=[]),i=l.indexOf(open);if(i<0){snap(vind(open));l.push(open)}else l.splice(i,1);bewaar();toast(i<0?'Op het dagplan gezet':'Van het dagplan gehaald');toon(open)},
  kopie(){const d=$('dag').value,wd=vanIso(d).getDay();kopie('Locaties '+dagTekst(d)+'\n\n'+UD.dag[d].map(i=>{const p=vind(i),u=UD.plek[i]||{};return p?`${p.naam}\n${adres(p)}\nOpen: ${tt2(tijden(p.oh,wd))}${u.notitie?'\nLet op: '+u.notitie:''}`:''}).filter(Boolean).join('\n\n'))},
