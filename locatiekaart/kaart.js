@@ -72,7 +72,7 @@ function omgeving(ps,al){const rs=l=>{const m=new Map();for(const x of l){const 
  const sm=al.filter(x=>x.t.shop==='supermarket'&&isKeten(naamVan(x.t)));
  for(const p of ps){p.sup={};for(const q of STRALEN)p.sup[q]=0;for(const x of sm){if(Math.abs(x.la-p.la)>.03)continue;const d=meter(p.la,p.lo,x.la,x.lo);for(const q of STRALEN)if(d<=q)p.sup[q]++}}}
 /* geschatte drukte; met INST.inw telt mee hoeveel inwoners er per ketensupermarkt binnen die straal wonen: zwaar bij een buurtsupermarkt, licht bij een centrum of een kleine losse winkel */
-const STRALEN=[500,1000,1500,2000,3000],INST={inw:1500,auto:true};
+const STRALEN=[500,1000,1500,2000,3000],INST={inw:1500,auto:true,tot:15};
 const perSuper=p=>p.inw&&p.sup?p.inw[INST.inw]/Math.max(1,p.sup[INST.inw]):null;
 function drukte(p){const o=p.om;if(!o)return;const k=isKeten(p.naam),i=INST.inw?perSuper(p):null;
  if(i===null)p.score=Math.min(60,o.winkels*1.5)+(p.w?14:0)+(k?12:0)+(o.park?8:0)+Math.min(8,o.haltes*3);
@@ -147,10 +147,12 @@ async function zoek(vers=true){const mijn=++run,door=()=>mijn===run;R=+$('straal
 /* buiten het opgehaalde gebied gekeken: dat stuk erbij halen */
 let bezig=false,bijT,bijBezig=false,bijStop=0,zelf=false;
 const beeldR=()=>{const b=kaart.getBounds(),c=kaart.getCenter();return meter(c.lat,c.lng,b.getNorth(),b.getEast())/1000};
+/* afstand van het midden tot de verste zijkant: hierop werken de grenzen */
+const zijR=()=>{const b=kaart.getBounds(),c=kaart.getCenter();return Math.max(meter(c.lat,c.lng,c.lat,b.getEast()),meter(c.lat,c.lng,b.getNorth(),c.lng))/1000};
 function gedekt(){const b=kaart.getBounds(),c=kaart.getCenter(),nu=Date.now(),f=.75,h=(b.getNorth()-c.lat)*f,w=(b.getEast()-c.lng)*f;
  return[[0,0],[h,0],[-h,0],[0,w],[0,-w]].every(([y,x])=>GEB.some(g=>!g.beperkt&&nu-g.op<864e5&&meter(g.la,g.lo,c.lat+y,c.lng+x)<=g.R*1000))}
 /* grenzen 30 en 33 km: 75% van het halve beeld past dan altijd in de 25 km die we ophalen, dus nooit een lus */
-function kijkBij(){clearTimeout(bijT);if(!mid||!zelf||bezig||bijBezig)return;const nodig=!gedekt(),r=beeldR(),auto=INST.auto&&r<=30&&Date.now()>bijStop;laad(nodig&&auto?'Nieuw gebied wordt zo geladen…':'');$('hier').hidden=!nodig||auto;$('hier').textContent=r>33?'Zoom in om hier te zoeken':'Zoek in dit gebied';$('hier').disabled=r>33;
+function kijkBij(){clearTimeout(bijT);if(!mid||!zelf||bezig||bijBezig)return;const nodig=!gedekt(),r=zijR(),auto=INST.auto&&r<=INST.tot&&Date.now()>bijStop;laad(nodig&&auto?'Nieuw gebied wordt zo geladen…':'');$('hier').hidden=!nodig||auto;$('hier').textContent=r>33?'Zoom in om hier te zoeken':'Zoek in dit gebied';$('hier').disabled=r>33;
  if(nodig&&auto)bijT=setTimeout(()=>haalBij(),Math.max(900,laatsteVraag+12000-Date.now()))}
 async function haalBij(vers){if(bijBezig||bezig||(vers!==true&&gedekt()))return;const mijn=run,door=()=>mijn===run,m=kaart.getCenter(),r=Math.min(25,Math.max(3,Math.ceil(beeldR()*1.1)));bijBezig=true;laad('Winkels in dit gebied ophalen…');
  try{const g=await haalGebied({la:m.lat,lo:m.lng},r,door,laad);if(!g)return;stand=g.op;if(g.beperkt)bijStop=Date.now()+12e4;await g.extra;if(!door())return}catch(e){if(!door())return;bijStop=Date.now()+12e4;toast('Dit gebied ophalen lukt nu niet. Probeer het zo opnieuw.')}
@@ -167,8 +169,9 @@ kaart.on('move',volgLijst);
 kaart.on('moveend',()=>{if(zelf){max=40;boven()}volgLijst();kijkBij()});
 $('hier').onclick=()=>{bijStop=0;haalBij(true)};
 const autoKnop=()=>{$('auto').textContent=INST.auto?'Laden: auto':'Laden: knop';$('auto').setAttribute('aria-pressed',INST.auto)};
-$('auto').onclick=()=>{INST.auto=!INST.auto;bijStop=0;bewaarInst();autoKnop();toast(INST.auto?'Nieuwe gebieden laden vanzelf':'Je laadt nieuwe gebieden zelf met de knop op de kaart');zelf=true;kijkBij()};
+$('auto').onclick=()=>{INST.auto=!INST.auto;bijStop=0;bewaarInst();autoKnop();toast(INST.auto?`Nieuwe gebieden laden vanzelf tot ${INST.tot} km vanaf het midden`:'Je laadt nieuwe gebieden zelf met de knop op de kaart');zelf=true;kijkBij()};
 const bewaarInst=()=>kv('inst',INST).catch(()=>{});
+$('autoR').onchange=()=>{INST.tot=+$('autoR').value;INST.auto=true;bijStop=0;bewaarInst();autoKnop();zelf=true;kijkBij()};
 $('inwR').onchange=()=>{INST.inw=+$('inwR').value;bewaarInst();for(const p of POOL.values())drukte(p);if(open)toon(open);teken()};
 /* terug naar de eerste regel, want de lijst is nu een andere */
 function boven(){if(tab!=='plek')return;$('inh').scrollTop=0;const v=$('kaartvak'),y=$('lijst').offsetTop-v.offsetHeight;if(getComputedStyle(v).position==='sticky'&&scrollY>y)scrollTo(0,y)}
@@ -233,7 +236,7 @@ $('paneel').addEventListener('input',e=>{const v=e.target.dataset.v;if(!v||!open
 /* acties */
 const tel=(n,b,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:t}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 const kopie=async s=>{try{await navigator.clipboard.writeText(s)}catch(e){const x=document.createElement('textarea');x.value=s;document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast('Gekopieerd')};
-const A={opnieuw:()=>zoek(),ververs(){if(beeldR()>33){toast('Zoom eerst wat verder in');return}haalBij(true)},dicht(){sluit();teken()},
+const A={opnieuw:()=>zoek(),ververs(){if(zijR()>33){toast('Zoom eerst wat verder in');return}haalBij(true)},dicht(){sluit();teken()},
  kantoor(){naar(KANT,false)},wissnel(){SNEL=[];kv('snel',SNEL).catch(()=>{});snelTeken();toast('Snelknoppen gewist')},
  plan(){const d=$('dag').value,l=UD.dag[d]||(UD.dag[d]=[]),i=l.indexOf(open);if(i<0){snap(vind(open));l.push(open)}else l.splice(i,1);bewaar();toast(i<0?'Op het dagplan gezet':'Van het dagplan gehaald');toon(open)},
  kopie(){const d=$('dag').value,wd=vanIso(d).getDay();kopie('Locaties '+dagTekst(d)+'\n\n'+UD.dag[d].map(i=>{const p=vind(i),u=UD.plek[i]||{};return p?`${p.naam}\n${adres(p)}\nOpen: ${tt2(tijden(p.oh,wd))}${u.notitie?'\nLet op: '+u.notitie:''}`:''}).filter(Boolean).join('\n\n'))},
@@ -261,7 +264,7 @@ $('legenda').innerHTML=Object.values(STAT).map(v=>`<span><i style="background:${
 {const n=new Date();if(n.getHours()*60+n.getMinutes()>990)n.setDate(n.getDate()+1);$('dag').value=iso(n)}
 if(matchMedia('(min-width:801px)').matches)$('meer').open=false;
 snelTeken();teken();
-(async()=>{try{const[u,n,c,l,ins,cb]=await Promise.all(['ud','snel','cache','laatst','inst','cbs2024'].map(k=>kv(k)));if(u&&u.plek&&u.dag)UD=u;SNEL=(n||[]).filter(x=>x.naam!=='gekozen punt op de kaart');CACHE=c||{};TEGELS=cb||{};if(ins){if(ins.inw===0||STRALEN.includes(ins.inw))INST.inw=ins.inw;INST.auto=ins.auto!==false}$('inwR').value=INST.inw;autoKnop();
+(async()=>{try{const[u,n,c,l,ins,cb]=await Promise.all(['ud','snel','cache','laatst','inst','cbs2024'].map(k=>kv(k)));if(u&&u.plek&&u.dag)UD=u;SNEL=(n||[]).filter(x=>x.naam!=='gekozen punt op de kaart');CACHE=c||{};TEGELS=cb||{};if(ins){if(ins.inw===0||STRALEN.includes(ins.inw))INST.inw=ins.inw;INST.auto=ins.auto!==false;if([5,10,15,20,30].includes(ins.tot))INST.tot=ins.tot}$('autoR').value=INST.tot;$('inwR').value=INST.inw;autoKnop();
  for(const k in CACHE){const g=CACHE[k];if(g.la===undefined)[g.la,g.lo,g.R]=k.split('|').map(Number)}
  for(const[k,g]of Object.entries(CACHE).sort((x,y)=>x[1].op-y[1].op))if(g.v===2&&Date.now()-g.op<864e5){g.P.forEach(drukte);voegToe({k,...g})}navigator.storage?.persist?.().catch(()=>{});if(l&&!mid)naar(l.naam==='gekozen punt op de kaart'?KANT:l,false);else{snelTeken();teken()}}catch(e){toast('Deze browser bewaart niets. Notities gaan verloren bij sluiten.')}})();
 }
