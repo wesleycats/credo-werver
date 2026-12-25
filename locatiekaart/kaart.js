@@ -79,7 +79,7 @@ async function nominatim(mijn){const dl=R/111,dg=R/(111*Math.cos(mid.la*Math.PI/
    for(const o of j)if(o.type==='supermarket'){const ad=o.address||{};uit.set(o.osm_type[0]+o.osm_id,{id:o.osm_type[0]+o.osm_id,la:+o.lat,lo:+o.lon,t:{...(o.extratags||{}),shop:'supermarket',name:o.name,'addr:street':ad.road,'addr:housenumber':ad.house_number,'addr:postcode':ad.postcode,'addr:city':ad.city||ad.town||ad.village||'','addr:country':(ad.country_code||'').toUpperCase()}})}}catch(e){}
   await wacht(1100)}
  if(!gelukt)throw new Error('geen bron');return[...uit.values()]}
-function meld(h,f){const m=$('meld');m.hidden=!h;m.className=f?'fout':'';m.innerHTML=h||''}
+function meld(h,f){const m=$('meld');m.hidden=!h;m.className=f?'fout':'';m.innerHTML=h||'';if(f&&h)m.scrollIntoView({block:'nearest'})}
 const sleutel=()=>[mid.la.toFixed(4),mid.lo.toFixed(4),R].join('|');
 const tijdTekst=t=>new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function bewaarStand(){const k=sleutel();CACHE[k]={P,herk,op:stand};const o=Object.keys(CACHE).sort((x,y)=>CACHE[y].op-CACHE[x].op);o.slice(8).forEach(x=>delete CACHE[x]);kv('cache',CACHE).catch(()=>{})}
